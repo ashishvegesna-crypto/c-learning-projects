@@ -15,3 +15,9 @@ Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" 
 What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
 
 If you see codes like `←[42m` instead of green squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
+
+## Practice
+
+Small daily C programs, one idea at a time, in [`practice`](practice/).
+
+- `day01.c`: printing text with `printf`
