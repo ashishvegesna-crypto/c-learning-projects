@@ -1,0 +1,415 @@
+/*
+ * ============================================================
+ *  LIFE IN THE TERMINAL  -  Conway's Game of Life in C
+ * ============================================================
+ *
+ *  A grid of cells. Each cell is either ALIVE or DEAD.
+ *  Every "generation", all cells update at the same time
+ *  using just 3 simple rules:
+ *
+ *    1. A live cell with 2 or 3 live neighbours stays alive.
+ *    2. A dead cell with exactly 3 live neighbours is born.
+ *    3. Every other cell dies (or stays dead).
+ *
+ *  From these tiny rules you get gliders that walk across the
+ *  screen, guns that shoot them, and patterns that "breathe".
+ *
+ *  Compile (Windows PowerShell or Linux):
+ *      gcc life.c -o life -Wall -Wextra
+ *  Run:
+ *      Windows:  .\life.exe
+ *      Linux:    ./life
+ * ============================================================
+ */
+
+/* On Linux/Mac we need this line so that nanosleep() is available. */
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include <stdio.h>    /* printf, fgets, fflush            */
+#include <stdlib.h>   /* rand, srand                       */
+#include <string.h>   /* strlen                            */
+#include <time.h>     /* time() for a random seed          */
+
+/* ------------------------------------------------------------
+ *  Small "platform" section.
+ *  Windows and Linux sleep in different ways, so we write one
+ *  function sleep_ms() and let the compiler pick the right code.
+ *  #ifdef is checked BEFORE compiling (the preprocessor step).
+ * ------------------------------------------------------------ */
+#ifdef _WIN32
+#include <windows.h>
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+
+static void sleep_ms(int ms)
+{
+    Sleep(ms);
+}
+
+/* Old Windows consoles need permission to understand colour codes. */
+static void enable_colors(void)
+{
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    if (GetConsoleMode(out, &mode)) {
+        SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    }
+}
+#else
+static void sleep_ms(int ms)
+{
+    struct timespec t;
+    t.tv_sec = ms / 1000;
+    t.tv_nsec = (long)(ms % 1000) * 1000000L;
+    nanosleep(&t, NULL);
+}
+
+static void enable_colors(void)
+{
+    /* Linux and Mac terminals already understand colour codes. */
+}
+#endif
+
+/* ------------------------------------------------------------
+ *  Settings you can change (try it!)
+ * ------------------------------------------------------------ */
+#define ROWS 22          /* height of the world                    */
+#define COLS 40          /* width of the world (each cell = 2 chars) */
+
+/* How a cell looks. "\033[...m" are ANSI colour codes:
+ * 42 = green background, 0 = reset back to normal.
+ * If your terminal shows strange symbols like "[42m", set
+ * USE_COLOR to 0 and rebuild.                                    */
+#define USE_COLOR 1
+
+#if USE_COLOR
+#define LIVE_CELL "\033[42m  \033[0m"   /* a green square            */
+#else
+#define LIVE_CELL "[]"                  /* plain text, works anywhere */
+#endif
+#define DEAD_CELL "  "
+
+/* ------------------------------------------------------------
+ *  The world: two 2D arrays.
+ *  grid[r][c] is 1 if the cell at row r, column c is alive.
+ *  We need a second array because ALL cells must update at the
+ *  same moment: we read from grid and write into next.
+ * ------------------------------------------------------------ */
+int grid[ROWS][COLS];
+int next[ROWS][COLS];
+
+/* ------------------------------------------------------------
+ *  Patterns, drawn as text. 'O' = alive, '.' = dead.
+ *  A pattern is an array of strings (char pointers).
+ * ------------------------------------------------------------ */
+const char *GLIDER[] = {
+    ".O.",
+    "..O",
+    "OOO",
+};
+
+const char *PULSAR[] = {
+    "..OOO...OOO..",
+    ".............",
+    "O....O.O....O",
+    "O....O.O....O",
+    "O....O.O....O",
+    "..OOO...OOO..",
+    ".............",
+    "..OOO...OOO..",
+    "O....O.O....O",
+    "O....O.O....O",
+    "O....O.O....O",
+    ".............",
+    "..OOO...OOO..",
+};
+
+/* Discovered by Bill Gosper in 1970: it shoots a glider every 30 generations. */
+const char *GLIDER_GUN[] = {
+    "........................O...........",
+    "......................O.O...........",
+    "............OO......OO............OO",
+    "...........O...O....OO............OO",
+    "OO........O.....O...OO..............",
+    "OO........O...O.OO....O.O...........",
+    "..........O.....O.......O...........",
+    "...........O...O....................",
+    "............OO......................",
+};
+
+/* An "eater": a still pattern that swallows every glider that
+ * hits it and then repairs itself. Without it, crashed gliders
+ * pile up at the wall and eventually destroy the gun.          */
+const char *EATER[] = {
+    "OO..",
+    "O.O.",
+    "..O.",
+    "..OO",
+};
+
+/* Only 5 cells, but it explodes into chaos for hundreds of generations. */
+const char *R_PENTOMINO[] = {
+    ".OO",
+    "OO.",
+    ".O.",
+};
+
+/* Number of rows in a pattern = total size / size of one row. */
+#define PATTERN_ROWS(p) ((int)(sizeof(p) / sizeof(p[0])))
+
+/* ------------------------------------------------------------
+ *  Set every cell to dead.
+ * ------------------------------------------------------------ */
+void clear_grid(void)
+{
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            grid[r][c] = 0;
+        }
+    }
+}
+
+/* ------------------------------------------------------------
+ *  Copy a text pattern into the grid, with its top-left corner
+ *  at (top, left). Cells that would fall outside are skipped.
+ * ------------------------------------------------------------ */
+void place_pattern(const char *pattern[], int rows, int top, int left)
+{
+    for (int r = 0; r < rows; r++) {
+        int len = (int)strlen(pattern[r]);
+        for (int c = 0; c < len; c++) {
+            int gr = top + r;
+            int gc = left + c;
+            if (gr >= 0 && gr < ROWS && gc >= 0 && gc < COLS) {
+                grid[gr][gc] = (pattern[r][c] == 'O');
+            }
+        }
+    }
+}
+
+/* ------------------------------------------------------------
+ *  Fill the grid randomly. About 1 in 4 cells start alive.
+ * ------------------------------------------------------------ */
+void random_fill(void)
+{
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            grid[r][c] = (rand() % 4 == 0);
+        }
+    }
+}
+
+/* ------------------------------------------------------------
+ *  Count the live neighbours of cell (r, c).
+ *  A cell has up to 8 neighbours:
+ *
+ *      (r-1,c-1) (r-1,c) (r-1,c+1)
+ *      (r,  c-1)  [cell] (r,  c+1)
+ *      (r+1,c-1) (r+1,c) (r+1,c+1)
+ *
+ *  Cells outside the grid count as dead.
+ * ------------------------------------------------------------ */
+int count_neighbours(int r, int c)
+{
+    int count = 0;
+    for (int dr = -1; dr <= 1; dr++) {
+        for (int dc = -1; dc <= 1; dc++) {
+            if (dr == 0 && dc == 0) {
+                continue;                 /* don't count the cell itself */
+            }
+            int nr = r + dr;
+            int nc = c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                count += grid[nr][nc];
+            }
+        }
+    }
+    return count;
+}
+
+/* ------------------------------------------------------------
+ *  Work out the next generation using the 3 rules.
+ *  Returns 1 if anything changed, 0 if the world is frozen.
+ * ------------------------------------------------------------ */
+int step(void)
+{
+    int changed = 0;
+
+    /* 1) Calculate every new cell into next[][] */
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int n = count_neighbours(r, c);
+            if (grid[r][c] == 1) {
+                next[r][c] = (n == 2 || n == 3);   /* survive? */
+            } else {
+                next[r][c] = (n == 3);             /* born?    */
+            }
+        }
+    }
+
+    /* 2) Copy next[][] back into grid[][] and notice changes */
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (grid[r][c] != next[r][c]) {
+                changed = 1;
+            }
+            grid[r][c] = next[r][c];
+        }
+    }
+    return changed;
+}
+
+/* ------------------------------------------------------------
+ *  Count how many cells are alive right now.
+ * ------------------------------------------------------------ */
+int count_alive(void)
+{
+    int alive = 0;
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            alive += grid[r][c];
+        }
+    }
+    return alive;
+}
+
+/* ------------------------------------------------------------
+ *  Draw the world with a border around it.
+ *  "\033[H" moves the cursor to the top-left corner, so each
+ *  frame is drawn over the previous one (an animation!).
+ * ------------------------------------------------------------ */
+void draw(int generation, const char *name)
+{
+    printf("\033[H");
+    printf(" %-22s  Generation %4d   Alive %4d \n", name, generation, count_alive());
+
+    printf("+");
+    for (int c = 0; c < COLS; c++) printf("--");
+    printf("+\n");
+
+    for (int r = 0; r < ROWS; r++) {
+        printf("|");
+        for (int c = 0; c < COLS; c++) {
+            printf("%s", grid[r][c] ? LIVE_CELL : DEAD_CELL);
+        }
+        printf("|\n");
+    }
+
+    printf("+");
+    for (int c = 0; c < COLS; c++) printf("--");
+    printf("+\n");
+
+    fflush(stdout);   /* push the whole frame to the screen at once */
+}
+
+/* ------------------------------------------------------------
+ *  Ask the user for a whole number between min and max.
+ *  Pressing Enter on an empty line picks the default.
+ *  We read a whole line with fgets (safer than scanf) and then
+ *  pull the number out of it with sscanf.
+ * ------------------------------------------------------------ */
+int read_int(const char *question, int min, int max, int def)
+{
+    char line[64];
+    int value;
+
+    while (1) {
+        printf("%s [%d-%d, Enter = %d]: ", question, min, max, def);
+        fflush(stdout);
+
+        if (fgets(line, sizeof line, stdin) == NULL) {
+            return def;                       /* input ended: use default */
+        }
+        if (line[0] == '\n') {
+            return def;                       /* empty line: use default  */
+        }
+        if (sscanf(line, "%d", &value) == 1 && value >= min && value <= max) {
+            return value;
+        }
+        printf("  Please type a number from %d to %d.\n", min, max);
+    }
+}
+
+int main(void)
+{
+    /* Full buffering: printf collects text and only shows it on
+     * fflush(). That stops the animation from flickering.        */
+    static char out_buffer[1 << 16];
+    setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
+
+    enable_colors();
+    srand((unsigned)time(NULL));   /* different random world each run */
+
+    printf("\n  ==== LIFE IN THE TERMINAL ====\n\n");
+    printf("  1. Random soup     (chaos that settles down)\n");
+    printf("  2. Glider          (5 cells that walk)\n");
+    printf("  3. Pulsar          (an oscillator that breathes)\n");
+    printf("  4. Glider gun      (a machine that shoots gliders at an eater)\n");
+    printf("  5. R-pentomino     (5 cells that explode)\n\n");
+
+    int choice = read_int("  Pick a pattern", 1, 5, 4);
+    int generations = read_int("  How many generations", 10, 5000, 300);
+    int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
+
+    const char *name = "";
+    clear_grid();
+
+    switch (choice) {
+    case 1:
+        random_fill();
+        name = "Random soup";
+        break;
+    case 2:
+        place_pattern(GLIDER, PATTERN_ROWS(GLIDER), 1, 1);
+        name = "Glider";
+        break;
+    case 3:
+        place_pattern(PULSAR, PATTERN_ROWS(PULSAR), 4, 13);
+        name = "Pulsar";
+        break;
+    case 4:
+        place_pattern(GLIDER_GUN, PATTERN_ROWS(GLIDER_GUN), 1, 1);
+        place_pattern(EATER, PATTERN_ROWS(EATER), 18, 32);
+        name = "Gosper glider gun";
+        break;
+    default:
+        place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 9, 18);
+        name = "R-pentomino";
+        break;
+    }
+
+    printf("\033[2J");             /* clear the whole screen once */
+
+    int gen = 0;
+    int frozen = 0;
+    draw(gen, name);
+
+    while (gen < generations) {
+        sleep_ms(delay);
+        int changed = step();
+        gen++;
+        draw(gen, name);
+
+        if (count_alive() == 0) {
+            printf("\n Everything died at generation %d.\n", gen);
+            frozen = 1;
+            break;
+        }
+        if (!changed) {
+            printf("\n The world froze (nothing changes) at generation %d.\n", gen);
+            frozen = 1;
+            break;
+        }
+    }
+
+    if (!frozen) {
+        printf("\n Finished %d generations. %d cells are still alive.\n",
+               gen, count_alive());
+    }
+    printf("\033[0m");             /* reset colours, just in case */
+    fflush(stdout);
+    return 0;
+}

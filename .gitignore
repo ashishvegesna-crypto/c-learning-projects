@@ -1,0 +1,5 @@
+# Compiled programs
+*.exe
+*.o
+*.out
+game-of-life/life

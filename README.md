@@ -1,0 +1,17 @@
+# C Learning Projects
+
+Small projects I use to learn C. I'm a first-year B.Tech CSE student at SRM University-AP.
+
+## Game of Life
+
+```
+cd game-of-life
+gcc life.c -o life -Wall -Wextra
+./life          # Windows PowerShell: .\life.exe
+```
+
+Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), or the R-pentomino. Press Enter at each question to use the defaults.
+
+What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
+
+If you see codes like `←[42m` instead of green squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
