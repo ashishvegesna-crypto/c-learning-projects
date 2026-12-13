@@ -83,30 +83,23 @@ static void enable_colors(void)
 #define GRAPH_HEIGHT 8
 #define COLS 40          /* width of the world (each cell = 2 chars) */
 
-/* How a cell looks. "\033[...m" are ANSI colour codes:
- * 42 = green background, 0 = reset back to normal.
- * If your terminal shows strange symbols like "[42m", set
+/* Colours use ANSI codes: "\033[48;2;R;G;Bm" sets the background to
+ * any red/green/blue mix (0-255 each). "\033[0m" resets to normal.
+ * If your terminal shows strange symbols like "[48;2;", set
  * USE_COLOR to 0 and rebuild.                                    */
 #define USE_COLOR 1
 
+#define TRAIL_LENGTH 10  /* generations a dead cell keeps glowing */
+
 #if USE_COLOR
-#define NEW_CELL   "\033[103m  \033[0m"  /* just born: yellow          */
-#define YOUNG_CELL "\033[102m  \033[0m"  /* young: bright green        */
-#define ADULT_CELL "\033[42m  \033[0m"   /* older: green               */
-#define OLD_CELL   "\033[44m  \033[0m"   /* very old: blue             */
 #define TITLE_COLOR "\033[1;93m"          /* bold yellow text           */
 #define FRAME_COLOR "\033[36m"            /* cyan text                  */
 #define RESET       "\033[0m"
 #else
-#define NEW_CELL   "[]"                  /* plain text, works anywhere */
-#define YOUNG_CELL "[]"
-#define ADULT_CELL "[]"
-#define OLD_CELL   "[]"
 #define TITLE_COLOR ""
 #define FRAME_COLOR ""
 #define RESET       ""
 #endif
-#define DEAD_CELL "  "
 
 /* ------------------------------------------------------------
  *  The world: two 2D arrays.
@@ -117,6 +110,7 @@ static void enable_colors(void)
 int grid[ROWS][COLS];
 int next[ROWS][COLS];
 int age[ROWS][COLS];     /* how many generations each cell has survived */
+int trail[ROWS][COLS];   /* glow left behind by a cell that died        */
 
 /* 0 = cells outside the grid are dead (walls).
  * 1 = the edges are joined: leave on the right, come back on the left. */
@@ -199,6 +193,7 @@ void clear_grid(void)
         for (int c = 0; c < COLS; c++) {
             grid[r][c] = 0;
             age[r][c] = 0;
+            trail[r][c] = 0;
         }
     }
 }
@@ -299,6 +294,11 @@ int step(void)
             } else {
                 age[r][c] = 0;        /* just born, or dead             */
             }
+            if (grid[r][c] && !next[r][c]) {
+                trail[r][c] = TRAIL_LENGTH;   /* just died: start glowing */
+            } else if (trail[r][c] > 0) {
+                trail[r][c]--;                /* the glow fades away      */
+            }
             grid[r][c] = next[r][c];
         }
     }
@@ -319,16 +319,56 @@ int count_alive(void)
     return alive;
 }
 
+/* A colour is 3 numbers, so we group them in a struct. */
+typedef struct {
+    int r, g, b;
+} Color;
+
+const Color BACKGROUND = {  14,  17,  30 };   /* dark navy    */
+const Color TRAIL_GLOW = { 110,  35, 105 };   /* dim purple   */
+const Color NEWBORN    = { 255, 244, 170 };   /* pale yellow  */
+const Color YOUNG      = {  70, 230, 120 };   /* bright green */
+const Color ADULT      = {  30, 165, 215 };   /* sky blue     */
+const Color OLD        = {  75,  85, 215 };   /* indigo       */
+
 /* ------------------------------------------------------------
- *  Choose how the cell at (r, c) looks, using its age.
+ *  Mix two colours. part = 0 gives a, part = total gives b,
+ *  and anything in between gives a smooth blend.
  * ------------------------------------------------------------ */
-const char *cell_text(int r, int c)
+Color mix(Color a, Color b, int part, int total)
 {
-    if (!grid[r][c])     return DEAD_CELL;
-    if (age[r][c] == 0)  return NEW_CELL;
-    if (age[r][c] < 5)   return YOUNG_CELL;
-    if (age[r][c] < 20)  return ADULT_CELL;
-    return OLD_CELL;
+    Color m;
+    m.r = a.r + (b.r - a.r) * part / total;
+    m.g = a.g + (b.g - a.g) * part / total;
+    m.b = a.b + (b.b - a.b) * part / total;
+    return m;
+}
+
+/* ------------------------------------------------------------
+ *  Choose the colour of cell (r, c) from its age or its trail.
+ * ------------------------------------------------------------ */
+Color cell_color(int r, int c)
+{
+    int a = age[r][c];
+
+    if (!grid[r][c]) return mix(BACKGROUND, TRAIL_GLOW, trail[r][c], TRAIL_LENGTH);
+    if (a < 4)       return mix(NEWBORN, YOUNG, a, 4);
+    if (a < 20)      return mix(YOUNG, ADULT, a - 4, 16);
+    if (a < 60)      return mix(ADULT, OLD, a - 20, 40);
+    return OLD;
+}
+
+/* ------------------------------------------------------------
+ *  Draw one cell, 2 characters wide so that it looks square.
+ * ------------------------------------------------------------ */
+void draw_cell(int r, int c)
+{
+    if (USE_COLOR) {
+        Color k = cell_color(r, c);
+        printf("\033[48;2;%d;%d;%dm  ", k.r, k.g, k.b);
+    } else {
+        printf("%s", grid[r][c] ? "[]" : "  ");
+    }
 }
 
 /* ------------------------------------------------------------
@@ -372,9 +412,9 @@ void draw(int generation, int total, const char *name)
     for (int r = 0; r < ROWS; r++) {
         printf(FRAME_COLOR "|" RESET);
         for (int c = 0; c < COLS; c++) {
-            printf("%s", cell_text(r, c));
+            draw_cell(r, c);
         }
-        printf(FRAME_COLOR "|" RESET "\n");
+        printf(RESET FRAME_COLOR "|" RESET "\n");
     }
 
     draw_border();
@@ -465,7 +505,7 @@ int main(void)
 {
     /* Full buffering: printf collects text and only shows it on
      * fflush(). That stops the animation from flickering.        */
-    static char out_buffer[1 << 16];
+    static char out_buffer[1 << 18];
     setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
 
     enable_colors();
