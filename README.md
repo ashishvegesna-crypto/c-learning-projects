@@ -10,7 +10,7 @@ gcc life.c -o life -Wall -Wextra
 ./life          # Windows PowerShell: .\life.exe
 ```
 
-Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), or the R-pentomino. Press Enter at each question to use the defaults.
+Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, or a lightweight spaceship. Press Enter at each question to use the defaults.
 
 You can also join the edges, so a glider that leaves on one side comes back on the other.
 

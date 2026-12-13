@@ -161,6 +161,15 @@ const char *R_PENTOMINO[] = {
     ".O.",
 };
 
+/* Lightweight spaceship (LWSS): flies straight to the right,
+ * moving 2 cells every 4 generations.                          */
+const char *SPACESHIP[] = {
+    ".O..O",
+    "O....",
+    "O...O",
+    "OOOO.",
+};
+
 /* Number of rows in a pattern = total size / size of one row. */
 #define PATTERN_ROWS(p) ((int)(sizeof(p) / sizeof(p[0])))
 
@@ -359,9 +368,10 @@ int main(void)
     printf("  2. Glider          (5 cells that walk)\n");
     printf("  3. Pulsar          (an oscillator that breathes)\n");
     printf("  4. Glider gun      (a machine that shoots gliders at an eater)\n");
-    printf("  5. R-pentomino     (5 cells that explode)\n\n");
+    printf("  5. R-pentomino     (5 cells that explode)\n");
+    printf("  6. Spaceship       (flies straight; try it with joined edges)\n\n");
 
-    int choice = read_int("  Pick a pattern", 1, 5, 4);
+    int choice = read_int("  Pick a pattern", 1, 6, 4);
     int generations = read_int("  How many generations", 10, 5000, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
@@ -386,6 +396,10 @@ int main(void)
         place_pattern(GLIDER_GUN, PATTERN_ROWS(GLIDER_GUN), 1, 1);
         place_pattern(EATER, PATTERN_ROWS(EATER), 18, 32);
         name = "Gosper glider gun";
+        break;
+    case 6:
+        place_pattern(SPACESHIP, PATTERN_ROWS(SPACESHIP), 9, 2);
+        name = "Spaceship";
         break;
     default:
         place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 9, 18);
