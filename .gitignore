@@ -3,3 +3,5 @@
 *.o
 *.out
 game-of-life/life
+practice/*
+!practice/*.c
