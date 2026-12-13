@@ -4,6 +4,8 @@ Small projects I use to learn C. I'm a first-year B.Tech CSE student at SRM Univ
 
 ## Game of Life
 
+![R-pentomino after 500 generations, with the population graph below](game-of-life/screenshot.png)
+
 ```
 cd game-of-life
 gcc life.c -o life -Wall -Wextra
