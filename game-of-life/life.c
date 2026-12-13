@@ -101,6 +101,10 @@ static void enable_colors(void)
 int grid[ROWS][COLS];
 int next[ROWS][COLS];
 
+/* 0 = cells outside the grid are dead (walls).
+ * 1 = the edges are joined: leave on the right, come back on the left. */
+int wrap_edges = 0;
+
 /* ------------------------------------------------------------
  *  Patterns, drawn as text. 'O' = alive, '.' = dead.
  *  A pattern is an array of strings (char pointers).
@@ -210,7 +214,10 @@ void random_fill(void)
  *      (r,  c-1)  [cell] (r,  c+1)
  *      (r+1,c-1) (r+1,c) (r+1,c+1)
  *
- *  Cells outside the grid count as dead.
+ *  Cells outside the grid count as dead, unless wrap_edges is on.
+ *  Then % (remainder) brings us back in on the opposite side:
+ *  (21 + 1) % 22 is 0. We add ROWS first because in C,
+ *  -1 % 22 is -1, which is not a valid array index.
  * ------------------------------------------------------------ */
 int count_neighbours(int r, int c)
 {
@@ -222,6 +229,10 @@ int count_neighbours(int r, int c)
             }
             int nr = r + dr;
             int nc = c + dc;
+            if (wrap_edges) {
+                nr = (nr + ROWS) % ROWS;
+                nc = (nc + COLS) % COLS;
+            }
             if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
                 count += grid[nr][nc];
             }
@@ -353,6 +364,7 @@ int main(void)
     int choice = read_int("  Pick a pattern", 1, 5, 4);
     int generations = read_int("  How many generations", 10, 5000, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
+    wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
 
     const char *name = "";
     clear_grid();

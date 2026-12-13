@@ -12,6 +12,8 @@ gcc life.c -o life -Wall -Wextra
 
 Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), or the R-pentomino. Press Enter at each question to use the defaults.
 
+You can also join the edges, so a glider that leaves on one side comes back on the other.
+
 What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
 
 If you see codes like `←[42m` instead of green squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
