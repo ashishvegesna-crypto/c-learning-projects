@@ -12,7 +12,7 @@ gcc life.c -o life -Wall -Wextra
 
 Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, or a lightweight spaceship. Press Enter at each question to use the defaults.
 
-You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population and when it happened. Press Ctrl+C to stop early and still see the results.
+You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population, when it happened, and a small graph of the population over time. Press Ctrl+C to stop early and still see the results.
 
 What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
 

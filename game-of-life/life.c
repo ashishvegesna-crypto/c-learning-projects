@@ -78,6 +78,9 @@ static void enable_colors(void)
  *  Settings you can change (try it!)
  * ------------------------------------------------------------ */
 #define ROWS 22          /* height of the world                    */
+#define MAX_GENERATIONS 5000
+#define GRAPH_WIDTH 60   /* size of the population graph           */
+#define GRAPH_HEIGHT 8
 #define COLS 40          /* width of the world (each cell = 2 chars) */
 
 /* How a cell looks. "\033[...m" are ANSI colour codes:
@@ -408,6 +411,45 @@ int read_int(const char *question, int min, int max, int def)
     }
 }
 
+/* Number of live cells in every generation, for the graph. */
+int history[MAX_GENERATIONS + 1];
+
+/* ------------------------------------------------------------
+ *  Draw a bar graph of history[0] to history[count - 1].
+ *  A long run doesn't fit on the screen, so each column shows
+ *  the average of a small group of generations.
+ * ------------------------------------------------------------ */
+void draw_graph(int count, int peak)
+{
+    int width = count < GRAPH_WIDTH ? count : GRAPH_WIDTH;
+    int average[GRAPH_WIDTH];
+
+    for (int x = 0; x < width; x++) {
+        int start = x * count / width;
+        int end = (x + 1) * count / width;
+        int sum = 0;
+        for (int i = start; i < end; i++) {
+            sum += history[i];
+        }
+        average[x] = sum / (end - start);
+    }
+
+    printf("\n Population over time:\n");
+    for (int row = GRAPH_HEIGHT; row >= 1; row--) {      /* top to bottom */
+        if (row == GRAPH_HEIGHT) printf(" %4d |", peak);
+        else                     printf("      |");
+        for (int x = 0; x < width; x++) {
+            /* is this column tall enough to reach this row? */
+            int reached = average[x] * GRAPH_HEIGHT > (row - 1) * peak;
+            printf("%c", reached ? '#' : ' ');
+        }
+        printf("\n");
+    }
+    printf("    0 +");
+    for (int x = 0; x < width; x++) printf("-");
+    printf("\n       generation 0 to %d\n", count - 1);
+}
+
 /* Ctrl+C normally kills the program at once. Instead we only set
  * this flag, and the main loop sees it and finishes politely.
  * volatile tells the compiler the value can change at any moment. */
@@ -438,7 +480,7 @@ int main(void)
     printf("  6. Spaceship       (flies straight; try it with joined edges)\n\n");
 
     int choice = read_int("  Pick a pattern", 1, 6, 4);
-    int generations = read_int("  How many generations", 10, 5000, 300);
+    int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
 
@@ -481,6 +523,7 @@ int main(void)
     int frozen = 0;
     int peak = count_alive();      /* most cells alive at once...  */
     int peak_gen = 0;              /* ...and when that happened    */
+    history[0] = peak;
     draw(gen, generations, name);
 
     while (gen < generations && !stop_requested) {
@@ -490,6 +533,7 @@ int main(void)
         draw(gen, generations, name);
 
         int alive = count_alive();
+        history[gen] = alive;
         if (alive > peak) {
             peak = alive;
             peak_gen = gen;
@@ -515,6 +559,7 @@ int main(void)
                gen, count_alive());
     }
     printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
+    draw_graph(gen + 1, peak);
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
