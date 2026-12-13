@@ -86,9 +86,15 @@ static void enable_colors(void)
 #define USE_COLOR 1
 
 #if USE_COLOR
-#define LIVE_CELL "\033[42m  \033[0m"   /* a green square            */
+#define NEW_CELL   "\033[103m  \033[0m"  /* just born: yellow          */
+#define YOUNG_CELL "\033[102m  \033[0m"  /* young: bright green        */
+#define ADULT_CELL "\033[42m  \033[0m"   /* older: green               */
+#define OLD_CELL   "\033[44m  \033[0m"   /* very old: blue             */
 #else
-#define LIVE_CELL "[]"                  /* plain text, works anywhere */
+#define NEW_CELL   "[]"                  /* plain text, works anywhere */
+#define YOUNG_CELL "[]"
+#define ADULT_CELL "[]"
+#define OLD_CELL   "[]"
 #endif
 #define DEAD_CELL "  "
 
@@ -100,6 +106,7 @@ static void enable_colors(void)
  * ------------------------------------------------------------ */
 int grid[ROWS][COLS];
 int next[ROWS][COLS];
+int age[ROWS][COLS];     /* how many generations each cell has survived */
 
 /* 0 = cells outside the grid are dead (walls).
  * 1 = the edges are joined: leave on the right, come back on the left. */
@@ -181,6 +188,7 @@ void clear_grid(void)
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < COLS; c++) {
             grid[r][c] = 0;
+            age[r][c] = 0;
         }
     }
 }
@@ -276,6 +284,11 @@ int step(void)
             if (grid[r][c] != next[r][c]) {
                 changed = 1;
             }
+            if (grid[r][c] && next[r][c]) {
+                age[r][c]++;          /* survived: one generation older */
+            } else {
+                age[r][c] = 0;        /* just born, or dead             */
+            }
             grid[r][c] = next[r][c];
         }
     }
@@ -297,6 +310,18 @@ int count_alive(void)
 }
 
 /* ------------------------------------------------------------
+ *  Choose how the cell at (r, c) looks, using its age.
+ * ------------------------------------------------------------ */
+const char *cell_text(int r, int c)
+{
+    if (!grid[r][c])     return DEAD_CELL;
+    if (age[r][c] == 0)  return NEW_CELL;
+    if (age[r][c] < 5)   return YOUNG_CELL;
+    if (age[r][c] < 20)  return ADULT_CELL;
+    return OLD_CELL;
+}
+
+/* ------------------------------------------------------------
  *  Draw the world with a border around it.
  *  "\033[H" moves the cursor to the top-left corner, so each
  *  frame is drawn over the previous one (an animation!).
@@ -313,7 +338,7 @@ void draw(int generation, const char *name)
     for (int r = 0; r < ROWS; r++) {
         printf("|");
         for (int c = 0; c < COLS; c++) {
-            printf("%s", grid[r][c] ? LIVE_CELL : DEAD_CELL);
+            printf("%s", cell_text(r, c));
         }
         printf("|\n");
     }

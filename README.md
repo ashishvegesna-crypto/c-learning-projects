@@ -16,7 +16,9 @@ You can also join the edges, so a glider that leaves on one side comes back on t
 
 What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
 
-If you see codes like `←[42m` instead of green squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
+Cells change colour as they get older: yellow (just born), bright green, green, then blue (survived 20 generations or more).
+
+If you see codes like `←[42m` instead of coloured squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
 
 ## Practice
 
