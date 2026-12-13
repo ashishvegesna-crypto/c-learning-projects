@@ -14,6 +14,16 @@
  *  From these tiny rules you get gliders that walk across the
  *  screen, guns that shoot them, and patterns that "breathe".
  *
+ *  HOW THE PROGRAM FLOWS (start reading at main, at the bottom):
+ *
+ *    main            asks the questions and places a pattern
+ *      |
+ *      +-> loop:     sleep_ms -> step -> draw, again and again
+ *      |               step   uses count_neighbours and the 3 rules
+ *      |               draw   uses draw_two_cells and cell_color
+ *      |
+ *      +-> end:      prints the results and calls draw_graph
+ *
  *  Compile (Windows PowerShell or Linux):
  *      gcc life.c -o life -Wall -Wextra
  *  Run:
@@ -594,11 +604,14 @@ int main(void)
     printf("  5. R-pentomino     (5 cells that explode)\n");
     printf("  6. Spaceship       (flies straight; try it with joined edges)\n\n");
 
+    /* 1) Ask the player what to run. The last number is the default. */
     int choice = read_int("  Pick a pattern", 1, 6, 4);
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
 
+    /* 2) Start from an empty world and place the chosen pattern.
+     *    The last two numbers are its top row and left column.   */
     const char *name = "";
     clear_grid();
 
@@ -630,6 +643,7 @@ int main(void)
         break;
     }
 
+    /* 3) Get the screen ready for the animation. */
     signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
     printf("\033[?25l");           /* hide the blinking cursor    */
@@ -641,6 +655,7 @@ int main(void)
     history[0] = peak;
     draw(gen, generations, name);
 
+    /* 4) The main loop: wait, update the world, draw it, repeat. */
     while (gen < generations && !stop_requested) {
         sleep_ms(delay);
         int changed = step();
@@ -666,6 +681,7 @@ int main(void)
         }
     }
 
+    /* 5) Say why we stopped, then show the results. */
     if (stop_requested) {
         printf("\n Stopped at generation %d. %d cells are still alive.\n",
                gen, count_alive());
