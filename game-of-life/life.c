@@ -31,6 +31,7 @@
 #include <stdlib.h>   /* rand, srand                       */
 #include <string.h>   /* strlen                            */
 #include <time.h>     /* time() for a random seed          */
+#include <signal.h>   /* signal, to notice Ctrl+C          */
 
 /* ------------------------------------------------------------
  *  Small "platform" section.
@@ -407,6 +408,17 @@ int read_int(const char *question, int min, int max, int def)
     }
 }
 
+/* Ctrl+C normally kills the program at once. Instead we only set
+ * this flag, and the main loop sees it and finishes politely.
+ * volatile tells the compiler the value can change at any moment. */
+volatile sig_atomic_t stop_requested = 0;
+
+void handle_ctrl_c(int sig)
+{
+    (void)sig;                 /* we don't need the signal number */
+    stop_requested = 1;
+}
+
 int main(void)
 {
     /* Full buffering: printf collects text and only shows it on
@@ -461,7 +473,9 @@ int main(void)
         break;
     }
 
+    signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
+    printf("\033[?25l");           /* hide the blinking cursor    */
 
     int gen = 0;
     int frozen = 0;
@@ -469,7 +483,7 @@ int main(void)
     int peak_gen = 0;              /* ...and when that happened    */
     draw(gen, generations, name);
 
-    while (gen < generations) {
+    while (gen < generations && !stop_requested) {
         sleep_ms(delay);
         int changed = step();
         gen++;
@@ -493,12 +507,16 @@ int main(void)
         }
     }
 
-    if (!frozen) {
+    if (stop_requested) {
+        printf("\n Stopped at generation %d. %d cells are still alive.\n",
+               gen, count_alive());
+    } else if (!frozen) {
         printf("\n Finished %d generations. %d cells are still alive.\n",
                gen, count_alive());
     }
     printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
     printf("\033[0m");             /* reset colours, just in case */
+    printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
     return 0;
 }
