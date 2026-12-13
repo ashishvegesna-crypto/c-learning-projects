@@ -29,3 +29,4 @@ If you see codes like `←[48;2;` instead of coloured squares on an old Windows 
 Small daily C programs, one idea at a time, in [`practice`](practice/).
 
 - `day01.c`: printing text with `printf`
+- `day02.c`: star triangle with nested `for` loops
