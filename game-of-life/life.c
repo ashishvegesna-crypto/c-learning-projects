@@ -111,12 +111,24 @@ static void enable_colors(void)
 
 #if USE_COLOR
 #define TITLE_COLOR "\033[1;93m"          /* bold yellow text           */
-#define FRAME_COLOR "\033[36m"            /* cyan text                  */
+#define FRAME_COLOR "\033[38;2;80;95;150m" /* soft blue text            */
 #define RESET       "\033[0m"
+#define TOP_LEFT     "╭"
+#define TOP_RIGHT    "╮"
+#define BOTTOM_LEFT  "╰"
+#define BOTTOM_RIGHT "╯"
+#define LINE         "─"
+#define SIDE         "│"
 #else
 #define TITLE_COLOR ""
 #define FRAME_COLOR ""
 #define RESET       ""
+#define TOP_LEFT     "+"
+#define TOP_RIGHT    "+"
+#define BOTTOM_LEFT  "+"
+#define BOTTOM_RIGHT "+"
+#define LINE         "-"
+#define SIDE         "|"
 #endif
 
 /* ------------------------------------------------------------
@@ -396,29 +408,55 @@ void draw_two_cells(int r, int c)
     }
 }
 
-/* ------------------------------------------------------------
- *  Draw one horizontal border line: +------+
- * ------------------------------------------------------------ */
-void draw_border(void)
+/* Change only the text colour. Does nothing in plain mode. */
+void set_text_color(Color k)
 {
-    printf(FRAME_COLOR "+");
-    for (int c = 0; c < COLS; c++) printf("-");
-    printf("+" RESET "\n");
+    if (USE_COLOR) printf("\033[38;2;%d;%d;%dm", k.r, k.g, k.b);
 }
 
 /* ------------------------------------------------------------
- *  Draw a progress bar like [#####.....] 50%
+ *  Draw one horizontal border line with the given corners.
+ * ------------------------------------------------------------ */
+void draw_border(const char *left, const char *right)
+{
+    printf(FRAME_COLOR "%s", left);
+    for (int c = 0; c < COLS; c++) printf(LINE);
+    printf("%s" RESET "\n", right);
+}
+
+/* ------------------------------------------------------------
+ *  Draw a progress bar that blends from green to indigo.
  * ------------------------------------------------------------ */
 void draw_progress(int done, int total)
 {
-    int width = 40;
+    int width = COLS - 5;
     int filled = done * width / total;
 
-    printf(" [");
+    printf(" ");
     for (int i = 0; i < width; i++) {
-        printf("%c", i < filled ? '#' : '.');
+        if (i < filled) {
+            set_text_color(mix(YOUNG, OLD, i, width));
+            printf(USE_COLOR ? "━" : "#");
+        } else {
+            set_text_color(mix(BACKGROUND, OLD, 1, 3));
+            printf(USE_COLOR ? "━" : ".");
+        }
     }
-    printf("] %3d%%\n", done * 100 / total);
+    printf(RESET " %3d%%\n", done * 100 / total);
+}
+
+/* ------------------------------------------------------------
+ *  Explain what the colours mean.
+ * ------------------------------------------------------------ */
+void draw_legend(void)
+{
+    if (!USE_COLOR) return;
+    set_text_color(NEWBORN);    printf(" ■ born   ");
+    set_text_color(YOUNG);      printf("■ young   ");
+    set_text_color(ADULT);      printf("■ adult   ");
+    set_text_color(OLD);        printf("■ old   ");
+    set_text_color(mix(TRAIL_GLOW, NEWBORN, 1, 3)); printf("■ just died");
+    printf(RESET "\n");
 }
 
 /* ------------------------------------------------------------
@@ -432,18 +470,19 @@ void draw(int generation, int total, const char *name)
     printf(TITLE_COLOR " %-22s" RESET "  Generation %4d / %-4d   Alive %4d \n",
            name, generation, total, count_alive());
 
-    draw_border();
+    draw_border(TOP_LEFT, TOP_RIGHT);
 
     for (int r = 0; r < ROWS; r += 2) {      /* two rows at a time */
-        printf(FRAME_COLOR "|" RESET);
+        printf(FRAME_COLOR SIDE RESET);
         for (int c = 0; c < COLS; c++) {
             draw_two_cells(r, c);
         }
-        printf(RESET FRAME_COLOR "|" RESET "\n");
+        printf(RESET FRAME_COLOR SIDE RESET "\n");
     }
 
-    draw_border();
+    draw_border(BOTTOM_LEFT, BOTTOM_RIGHT);
     draw_progress(generation, total);
+    draw_legend();
 
     fflush(stdout);   /* push the whole frame to the screen at once */
 }
@@ -499,19 +538,29 @@ void draw_graph(int count, int peak)
         average[x] = sum / (end - start);
     }
 
+    /* Symbols that fill none, half or all of a character, so the
+     * bars are twice as smooth as with whole characters.        */
+    const char *BLOCKS[] = { " ", "▄", "█" };
+
     printf("\n Population over time:\n");
     for (int row = GRAPH_HEIGHT; row >= 1; row--) {      /* top to bottom */
-        if (row == GRAPH_HEIGHT) printf(" %4d |", peak);
-        else                     printf("      |");
+        if (row == GRAPH_HEIGHT) printf(" %4d " SIDE, peak);
+        else                     printf("      " SIDE);
+
+        set_text_color(mix(OLD, YOUNG, row - 1, GRAPH_HEIGHT - 1));
         for (int x = 0; x < width; x++) {
-            /* is this column tall enough to reach this row? */
-            int reached = average[x] * GRAPH_HEIGHT > (row - 1) * peak;
-            printf("%c", reached ? '#' : ' ');
+            /* bar height in halves, then the part inside this row */
+            int halves = average[x] * GRAPH_HEIGHT * 2 / peak;
+            int part = halves - (row - 1) * 2;
+            if (part < 0) part = 0;
+            if (part > 2) part = 2;
+            if (USE_COLOR) printf("%s", BLOCKS[part]);
+            else           printf("%c", part > 0 ? '#' : ' ');
         }
-        printf("\n");
+        printf(RESET "\n");
     }
-    printf("    0 +");
-    for (int x = 0; x < width; x++) printf("-");
+    printf("    0 " BOTTOM_LEFT);
+    for (int x = 0; x < width; x++) printf(LINE);
     printf("\n       generation 0 to %d\n", count - 1);
 }
 
