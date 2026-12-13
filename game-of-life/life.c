@@ -411,6 +411,8 @@ int main(void)
 
     int gen = 0;
     int frozen = 0;
+    int peak = count_alive();      /* most cells alive at once...  */
+    int peak_gen = 0;              /* ...and when that happened    */
     draw(gen, name);
 
     while (gen < generations) {
@@ -419,7 +421,13 @@ int main(void)
         gen++;
         draw(gen, name);
 
-        if (count_alive() == 0) {
+        int alive = count_alive();
+        if (alive > peak) {
+            peak = alive;
+            peak_gen = gen;
+        }
+
+        if (alive == 0) {
             printf("\n Everything died at generation %d.\n", gen);
             frozen = 1;
             break;
@@ -435,6 +443,7 @@ int main(void)
         printf("\n Finished %d generations. %d cells are still alive.\n",
                gen, count_alive());
     }
+    printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
     printf("\033[0m");             /* reset colours, just in case */
     fflush(stdout);
     return 0;
