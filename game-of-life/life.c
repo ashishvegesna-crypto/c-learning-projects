@@ -90,11 +90,17 @@ static void enable_colors(void)
 #define YOUNG_CELL "\033[102m  \033[0m"  /* young: bright green        */
 #define ADULT_CELL "\033[42m  \033[0m"   /* older: green               */
 #define OLD_CELL   "\033[44m  \033[0m"   /* very old: blue             */
+#define TITLE_COLOR "\033[1;93m"          /* bold yellow text           */
+#define FRAME_COLOR "\033[36m"            /* cyan text                  */
+#define RESET       "\033[0m"
 #else
 #define NEW_CELL   "[]"                  /* plain text, works anywhere */
 #define YOUNG_CELL "[]"
 #define ADULT_CELL "[]"
 #define OLD_CELL   "[]"
+#define TITLE_COLOR ""
+#define FRAME_COLOR ""
+#define RESET       ""
 #endif
 #define DEAD_CELL "  "
 
@@ -322,30 +328,53 @@ const char *cell_text(int r, int c)
 }
 
 /* ------------------------------------------------------------
+ *  Draw one horizontal border line: +------+
+ * ------------------------------------------------------------ */
+void draw_border(void)
+{
+    printf(FRAME_COLOR "+");
+    for (int c = 0; c < COLS; c++) printf("--");
+    printf("+" RESET "\n");
+}
+
+/* ------------------------------------------------------------
+ *  Draw a progress bar like [#####.....] 50%
+ * ------------------------------------------------------------ */
+void draw_progress(int done, int total)
+{
+    int width = 40;
+    int filled = done * width / total;
+
+    printf(" [");
+    for (int i = 0; i < width; i++) {
+        printf("%c", i < filled ? '#' : '.');
+    }
+    printf("] %3d%%\n", done * 100 / total);
+}
+
+/* ------------------------------------------------------------
  *  Draw the world with a border around it.
  *  "\033[H" moves the cursor to the top-left corner, so each
  *  frame is drawn over the previous one (an animation!).
  * ------------------------------------------------------------ */
-void draw(int generation, const char *name)
+void draw(int generation, int total, const char *name)
 {
     printf("\033[H");
-    printf(" %-22s  Generation %4d   Alive %4d \n", name, generation, count_alive());
+    printf(TITLE_COLOR " %-22s" RESET "  Generation %4d / %-4d   Alive %4d \n",
+           name, generation, total, count_alive());
 
-    printf("+");
-    for (int c = 0; c < COLS; c++) printf("--");
-    printf("+\n");
+    draw_border();
 
     for (int r = 0; r < ROWS; r++) {
-        printf("|");
+        printf(FRAME_COLOR "|" RESET);
         for (int c = 0; c < COLS; c++) {
             printf("%s", cell_text(r, c));
         }
-        printf("|\n");
+        printf(FRAME_COLOR "|" RESET "\n");
     }
 
-    printf("+");
-    for (int c = 0; c < COLS; c++) printf("--");
-    printf("+\n");
+    draw_border();
+    draw_progress(generation, total);
 
     fflush(stdout);   /* push the whole frame to the screen at once */
 }
@@ -388,7 +417,7 @@ int main(void)
     enable_colors();
     srand((unsigned)time(NULL));   /* different random world each run */
 
-    printf("\n  ==== LIFE IN THE TERMINAL ====\n\n");
+    printf(TITLE_COLOR "\n  ==== LIFE IN THE TERMINAL ====\n\n" RESET);
     printf("  1. Random soup     (chaos that settles down)\n");
     printf("  2. Glider          (5 cells that walk)\n");
     printf("  3. Pulsar          (an oscillator that breathes)\n");
@@ -438,13 +467,13 @@ int main(void)
     int frozen = 0;
     int peak = count_alive();      /* most cells alive at once...  */
     int peak_gen = 0;              /* ...and when that happened    */
-    draw(gen, name);
+    draw(gen, generations, name);
 
     while (gen < generations) {
         sleep_ms(delay);
         int changed = step();
         gen++;
-        draw(gen, name);
+        draw(gen, generations, name);
 
         int alive = count_alive();
         if (alive > peak) {
