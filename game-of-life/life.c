@@ -50,6 +50,21 @@ static void sleep_ms(int ms)
     Sleep(ms);
 }
 
+/* Symbols like the half block need the UTF-8 text encoding.
+ * We remember the old setting and put it back at the end.     */
+static UINT old_code_page;
+
+static void use_utf8(void)
+{
+    old_code_page = GetConsoleOutputCP();
+    SetConsoleOutputCP(CP_UTF8);
+}
+
+static void restore_code_page(void)
+{
+    SetConsoleOutputCP(old_code_page);
+}
+
 /* Old Windows consoles need permission to understand colour codes. */
 static void enable_colors(void)
 {
@@ -68,6 +83,9 @@ static void sleep_ms(int ms)
     nanosleep(&t, NULL);
 }
 
+static void use_utf8(void) { }            /* already UTF-8 */
+static void restore_code_page(void) { }
+
 static void enable_colors(void)
 {
     /* Linux and Mac terminals already understand colour codes. */
@@ -77,11 +95,11 @@ static void enable_colors(void)
 /* ------------------------------------------------------------
  *  Settings you can change (try it!)
  * ------------------------------------------------------------ */
-#define ROWS 22          /* height of the world                    */
+#define ROWS 44          /* height of the world (keep it even)     */
 #define MAX_GENERATIONS 5000
 #define GRAPH_WIDTH 60   /* size of the population graph           */
 #define GRAPH_HEIGHT 8
-#define COLS 40          /* width of the world (each cell = 2 chars) */
+#define COLS 80          /* width of the world                     */
 
 /* Colours use ANSI codes: "\033[48;2;R;G;Bm" sets the background to
  * any red/green/blue mix (0-255 each). "\033[0m" resets to normal.
@@ -359,15 +377,22 @@ Color cell_color(int r, int c)
 }
 
 /* ------------------------------------------------------------
- *  Draw one cell, 2 characters wide so that it looks square.
+ *  Draw two cells, (r, c) and the one below it, in ONE character.
+ *  A character is twice as tall as it is wide, so each half is a
+ *  neat square. The symbol "▀" fills only the top half:
+ *  its text colour (38) paints the top cell and
+ *  its background colour (48) paints the bottom cell.
  * ------------------------------------------------------------ */
-void draw_cell(int r, int c)
+void draw_two_cells(int r, int c)
 {
     if (USE_COLOR) {
-        Color k = cell_color(r, c);
-        printf("\033[48;2;%d;%d;%dm  ", k.r, k.g, k.b);
+        Color top = cell_color(r, c);
+        Color low = cell_color(r + 1, c);
+        printf("\033[38;2;%d;%d;%d;48;2;%d;%d;%dm▀",
+               top.r, top.g, top.b, low.r, low.g, low.b);
     } else {
-        printf("%s", grid[r][c] ? "[]" : "  ");
+        /* index 0 = both dead, 1 = top alive, 2 = bottom alive, 3 = both */
+        printf("%c", " '.:"[grid[r][c] + 2 * grid[r + 1][c]]);
     }
 }
 
@@ -377,7 +402,7 @@ void draw_cell(int r, int c)
 void draw_border(void)
 {
     printf(FRAME_COLOR "+");
-    for (int c = 0; c < COLS; c++) printf("--");
+    for (int c = 0; c < COLS; c++) printf("-");
     printf("+" RESET "\n");
 }
 
@@ -409,10 +434,10 @@ void draw(int generation, int total, const char *name)
 
     draw_border();
 
-    for (int r = 0; r < ROWS; r++) {
+    for (int r = 0; r < ROWS; r += 2) {      /* two rows at a time */
         printf(FRAME_COLOR "|" RESET);
         for (int c = 0; c < COLS; c++) {
-            draw_cell(r, c);
+            draw_two_cells(r, c);
         }
         printf(RESET FRAME_COLOR "|" RESET "\n");
     }
@@ -509,6 +534,7 @@ int main(void)
     setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
 
     enable_colors();
+    use_utf8();
     srand((unsigned)time(NULL));   /* different random world each run */
 
     printf(TITLE_COLOR "\n  ==== LIFE IN THE TERMINAL ====\n\n" RESET);
@@ -537,20 +563,20 @@ int main(void)
         name = "Glider";
         break;
     case 3:
-        place_pattern(PULSAR, PATTERN_ROWS(PULSAR), 4, 13);
+        place_pattern(PULSAR, PATTERN_ROWS(PULSAR), 15, 33);
         name = "Pulsar";
         break;
     case 4:
-        place_pattern(GLIDER_GUN, PATTERN_ROWS(GLIDER_GUN), 1, 1);
-        place_pattern(EATER, PATTERN_ROWS(EATER), 18, 32);
+        place_pattern(GLIDER_GUN, PATTERN_ROWS(GLIDER_GUN), 2, 8);
+        place_pattern(EATER, PATTERN_ROWS(EATER), 37, 57);
         name = "Gosper glider gun";
         break;
     case 6:
-        place_pattern(SPACESHIP, PATTERN_ROWS(SPACESHIP), 9, 2);
+        place_pattern(SPACESHIP, PATTERN_ROWS(SPACESHIP), 20, 2);
         name = "Spaceship";
         break;
     default:
-        place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 9, 18);
+        place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 20, 39);
         name = "R-pentomino";
         break;
     }
@@ -603,5 +629,6 @@ int main(void)
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
+    restore_code_page();
     return 0;
 }

@@ -14,7 +14,9 @@ Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" 
 
 You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population, when it happened, and a small graph of the population over time. Press Ctrl+C to stop early and still see the results.
 
-What it uses: 2D arrays, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
+The world is 80 x 44 cells. Each character on screen shows two cells, using the half block symbol `▀`.
+
+What it uses: 2D arrays, structs for colours, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
 
 Cells change colour smoothly as they get older: pale yellow (just born), green, sky blue, then indigo. A cell that dies leaves a purple glow that fades away.
 
