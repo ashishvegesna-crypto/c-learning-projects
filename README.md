@@ -48,3 +48,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_factorial.c`: factorial of 0 to 20 with a `for` loop, and why 20 is the limit
 - `day03_palindrome.c`: check whether a number is a palindrome by reversing its digits with a `while` loop
 - `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
+- `day03_fibonacci.c`: the first Fibonacci numbers and their sum, and why 92 terms is the limit for `unsigned long long`
