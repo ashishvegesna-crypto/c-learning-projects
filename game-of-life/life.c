@@ -245,6 +245,14 @@ const char *PENTADECATHLON[] = {
     "OOOOOOOOOO",
 };
 
+/* Pi-heptomino: 7 cells that look like the letter pi. It grows for
+ * 173 generations and then settles into a few small, still shapes. */
+const char *PI_HEPTOMINO[] = {
+    "OOO",
+    "O.O",
+    "O.O",
+};
+
 /* Number of rows in a pattern = total size / size of one row. */
 #define PATTERN_ROWS(p) ((int)(sizeof(p) / sizeof(p[0])))
 
@@ -649,7 +657,8 @@ void show_menu(void)
     printf("  6. Spaceship       (flies straight; try it with joined edges)\n");
     printf("  7. Acorn           (7 cells that grow for thousands of generations)\n");
     printf("  8. Diehard         (looks harmless, vanishes after 130 generations)\n");
-    printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n\n");
+    printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n");
+    printf("  10. Pi-heptomino   (7 cells that grow, then settle down)\n\n");
 }
 
 /* ------------------------------------------------------------
@@ -695,6 +704,10 @@ const char *setup_world(int choice, int soup_percent)
     case 9:
         place_pattern(PENTADECATHLON, PATTERN_ROWS(PENTADECATHLON), 22, 35);
         name = "Pentadecathlon";
+        break;
+    case 10:
+        place_pattern(PI_HEPTOMINO, PATTERN_ROWS(PI_HEPTOMINO), 20, 39);
+        name = "Pi-heptomino";
         break;
     default:
         place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 20, 39);
@@ -757,7 +770,7 @@ void run_game(void)
     show_menu();
 
     /* 1) Ask the player what to run. The last number is the default. */
-    int choice = read_int("  Pick a pattern", 1, 9, 4);
+    int choice = read_int("  Pick a pattern", 1, 10, 4);
     int soup_percent = 25;
     int seed = 0;                  /* 0 = a different soup every time */
     if (choice == 1) {
