@@ -40,3 +40,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_cash_notes.c`: break an amount in rupees into the fewest notes and coins using an array
 - `day03_electricity_bill.c`: electricity bill with slab rates (the rates are only examples, not real ones)
 - `day03_discount.c`: final price after a discount and then tax
+- `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
