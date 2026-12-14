@@ -31,3 +31,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day01.c`: printing text with `printf`
 - `day02.c`: star triangle with nested `for` loops
 - `day03_calculator.c`: add, subtract, multiply and divide, with a check for division by zero
+- `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
