@@ -45,3 +45,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_grade_calculator.c`: average of five marks and a letter grade (the grade limits are only examples)
 - `day03_simple_interest.c`: simple and compound interest with a year-by-year table
 - `day03_prime_checker.c`: check whether a number is prime, using `break` and `%`
+- `day03_factorial.c`: factorial of 0 to 20 with a `for` loop, and why 20 is the limit
