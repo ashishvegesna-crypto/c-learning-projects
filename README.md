@@ -39,3 +39,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
 - `day03_cash_notes.c`: break an amount in rupees into the fewest notes and coins using an array
 - `day03_electricity_bill.c`: electricity bill with slab rates (the rates are only examples, not real ones)
+- `day03_discount.c`: final price after a discount and then tax
