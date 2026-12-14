@@ -36,3 +36,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_leap_year.c`: check whether a year is a leap year using `%`, `&&` and `||`
 - `day03_multiplication_table.c`: multiplication table for a chosen number with a `for` loop
 - `day03_bmi.c`: calculate BMI from weight and height and show its category with an `if` / `else if` chain
+- `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
