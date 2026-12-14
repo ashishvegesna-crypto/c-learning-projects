@@ -709,12 +709,13 @@ const char *setup_world(int choice, int soup_percent)
  *  Show the chosen settings in a few lines, so the player can
  *  check them before the screen is cleared for the animation.
  * ------------------------------------------------------------ */
-void print_summary(const char *name, int soup_percent, int generations,
-                   int delay)
+void print_summary(const char *name, int soup_percent, int seed,
+                   int generations, int delay)
 {
     printf("\n  Your settings:\n");
     if (strcmp(name, "Random soup") == 0) {
         printf("    Pattern:      %s (%d%% alive)\n", name, soup_percent);
+        if (seed > 0) printf("    Seed:         %d\n", seed);
     } else {
         printf("    Pattern:      %s\n", name);
     }
@@ -758,18 +759,27 @@ void run_game(void)
     /* 1) Ask the player what to run. The last number is the default. */
     int choice = read_int("  Pick a pattern", 1, 9, 4);
     int soup_percent = 25;
+    int seed = 0;                  /* 0 = a different soup every time */
     if (choice == 1) {
         soup_percent = read_int("  How crowded is the soup (% alive)", 1, 100, 25);
+        seed = read_int("  Seed to repeat a soup (0 = random)", 0, 999999, 0);
     }
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
 
-    /* 2) Start from an empty world and place the chosen pattern. */
+    /* 2) Start from an empty world and place the chosen pattern.
+     *    The same seed always gives the same soup, so a run you liked
+     *    can be played again. srand(time) gives a new soup each time. */
+    if (seed > 0) {
+        srand((unsigned)seed);
+    } else {
+        srand((unsigned)time(NULL));
+    }
     const char *name = setup_world(choice, soup_percent);
 
     /* 3) Show the settings, then get the screen ready. */
-    print_summary(name, soup_percent, generations, delay);
+    print_summary(name, soup_percent, seed, generations, delay);
     printf("\033[2J");             /* clear the whole screen once */
     printf("\033[?25l");           /* hide the blinking cursor    */
 
@@ -822,8 +832,7 @@ int main(void)
 
     enable_colors();
     use_utf8();
-    srand((unsigned)time(NULL));   /* different random world each run */
-    signal(SIGINT, handle_ctrl_c);
+        signal(SIGINT, handle_ctrl_c);
 
     /* Play again until the player says no. Pressing Enter (or the
      * input ending) means no, so the program always ends.         */

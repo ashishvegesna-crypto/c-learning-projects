@@ -12,7 +12,7 @@ gcc life.c -o life -Wall -Wextra
 ./life          # Windows PowerShell: .\life.exe
 ```
 
-Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, a lightweight spaceship, the acorn, the diehard, or the pentadecathlon. For the random soup you can also choose how crowded it is (1 to 100 percent of cells alive). Press Enter at each question to use the defaults. Before the animation starts, the program shows a short summary of your settings (pattern, generations, delay, edges and the rough run time). When a run ends, you can answer 1 to play again without restarting the program; Enter means no.
+Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, a lightweight spaceship, the acorn, the diehard, or the pentadecathlon. For the random soup you can also choose how crowded it is (1 to 100 percent of cells alive) and give a seed number: the same seed always makes the same soup, so you can replay one you liked (0 means a different soup every time). Press Enter at each question to use the defaults. Before the animation starts, the program shows a short summary of your settings (pattern, generations, delay, edges and the rough run time). When a run ends, you can answer 1 to play again without restarting the program; Enter means no.
 
 You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population, when it happened, and a small graph of the population over time. Press Ctrl+C to stop early and still see the results.
 
