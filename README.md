@@ -42,3 +42,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_discount.c`: final price after a discount and then tax
 - `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
 - `day03_largest_of_three.c`: find the largest of three numbers with a helper function
+- `day03_grade_calculator.c`: average of five marks and a letter grade (the grade limits are only examples)
