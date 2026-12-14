@@ -34,3 +34,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
 - `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
 - `day03_leap_year.c`: check whether a year is a leap year using `%`, `&&` and `||`
+- `day03_multiplication_table.c`: multiplication table for a chosen number with a `for` loop
