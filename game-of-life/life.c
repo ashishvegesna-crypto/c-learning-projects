@@ -18,6 +18,7 @@
  *
  *    main            asks the questions (read_int), then
  *      |               setup_world places the chosen pattern
+ *      |               print_summary shows the chosen settings
  *      |
  *      +-> loop:     sleep_ms -> step -> draw, again and again
  *      |               step   uses count_neighbours and the 3 rules
@@ -704,6 +705,28 @@ const char *setup_world(int choice, int soup_percent)
 }
 
 /* ------------------------------------------------------------
+ *  Show the chosen settings in a few lines, so the player can
+ *  check them before the screen is cleared for the animation.
+ * ------------------------------------------------------------ */
+void print_summary(const char *name, int soup_percent, int generations,
+                   int delay)
+{
+    printf("\n  Your settings:\n");
+    if (strcmp(name, "Random soup") == 0) {
+        printf("    Pattern:      %s (%d%% alive)\n", name, soup_percent);
+    } else {
+        printf("    Pattern:      %s\n", name);
+    }
+    printf("    Generations:  %d\n", generations);
+    printf("    Delay:        %d ms (about %.1f seconds in total)\n",
+           delay, generations * delay / 1000.0);
+    printf("    Edges:        %s\n", wrap_edges ? "joined" : "not joined");
+    printf("  Starting... (press Ctrl+C to stop early)\n");
+    fflush(stdout);
+    sleep_ms(1500);                /* time to read it */
+}
+
+/* ------------------------------------------------------------
  *  Say why the run stopped, then show peak population and graph.
  *  (When the world froze or died out, main already said so.)
  * ------------------------------------------------------------ */
@@ -746,7 +769,8 @@ int main(void)
     /* 2) Start from an empty world and place the chosen pattern. */
     const char *name = setup_world(choice, soup_percent);
 
-    /* 3) Get the screen ready for the animation. */
+    /* 3) Show the settings, then get the screen ready. */
+    print_summary(name, soup_percent, generations, delay);
     signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
     printf("\033[?25l");           /* hide the blinking cursor    */
