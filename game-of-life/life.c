@@ -755,6 +755,15 @@ void print_results(int gen, int frozen, int peak, int peak_gen)
                gen, count_alive());
     }
     printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
+
+    /* Average = total of all generations / number of generations.
+     * long long, because 5000 generations x 3520 cells is a big total. */
+    long long total = 0;
+    for (int i = 0; i <= gen; i++) {
+        total += history[i];
+    }
+    printf(" Average population: %.1f cells over %d generations.\n",
+           (double)total / (gen + 1), gen + 1);
     draw_graph(gen + 1, peak);
 }
 
