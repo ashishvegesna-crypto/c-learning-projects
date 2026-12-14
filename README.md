@@ -32,3 +32,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day02.c`: star triangle with nested `for` loops
 - `day03_calculator.c`: add, subtract, multiply and divide, with a check for division by zero
 - `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
+- `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
