@@ -16,13 +16,14 @@
  *
  *  HOW THE PROGRAM FLOWS (start reading at main, at the bottom):
  *
- *    main            asks the questions and places a pattern
+ *    main            asks the questions (read_int), then
+ *      |               setup_world places the chosen pattern
  *      |
  *      +-> loop:     sleep_ms -> step -> draw, again and again
  *      |               step   uses count_neighbours and the 3 rules
  *      |               draw   uses draw_two_cells and cell_color
  *      |
- *      +-> end:      prints the results and calls draw_graph
+ *      +-> end:      print_results shows the results and calls draw_graph
  *
  *  Compile (Windows PowerShell or Linux):
  *      gcc life.c -o life -Wall -Wextra
@@ -632,17 +633,11 @@ void handle_ctrl_c(int sig)
     stop_requested = 1;
 }
 
-int main(void)
+/* ------------------------------------------------------------
+ *  Print the title and the list of patterns to choose from.
+ * ------------------------------------------------------------ */
+void show_menu(void)
 {
-    /* Full buffering: printf collects text and only shows it on
-     * fflush(). That stops the animation from flickering.        */
-    static char out_buffer[1 << 18];
-    setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
-
-    enable_colors();
-    use_utf8();
-    srand((unsigned)time(NULL));   /* different random world each run */
-
     printf(TITLE_COLOR "\n  ==== LIFE IN THE TERMINAL ====\n\n" RESET);
     printf("  1. Random soup     (chaos that settles down)\n");
     printf("  2. Glider          (5 cells that walk)\n");
@@ -653,19 +648,15 @@ int main(void)
     printf("  7. Acorn           (7 cells that grow for thousands of generations)\n");
     printf("  8. Diehard         (looks harmless, vanishes after 130 generations)\n");
     printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n\n");
+}
 
-    /* 1) Ask the player what to run. The last number is the default. */
-    int choice = read_int("  Pick a pattern", 1, 9, 4);
-    int soup_percent = 25;
-    if (choice == 1) {
-        soup_percent = read_int("  How crowded is the soup (% alive)", 1, 100, 25);
-    }
-    int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
-    int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
-    wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
-
-    /* 2) Start from an empty world and place the chosen pattern.
-     *    The last two numbers are its top row and left column.   */
+/* ------------------------------------------------------------
+ *  Start from an empty world and place the chosen pattern.
+ *  The last two numbers of place_pattern are its top row and
+ *  left column. Returns the name to show above the world.
+ * ------------------------------------------------------------ */
+const char *setup_world(int choice, int soup_percent)
+{
     const char *name = "";
     clear_grid();
 
@@ -709,6 +700,52 @@ int main(void)
         break;
     }
 
+    return name;
+}
+
+/* ------------------------------------------------------------
+ *  Say why the run stopped, then show peak population and graph.
+ *  (When the world froze or died out, main already said so.)
+ * ------------------------------------------------------------ */
+void print_results(int gen, int frozen, int peak, int peak_gen)
+{
+    if (stop_requested) {
+        printf("\n Stopped at generation %d. %d cells are still alive.\n",
+               gen, count_alive());
+    } else if (!frozen) {
+        printf("\n Finished %d generations. %d cells are still alive.\n",
+               gen, count_alive());
+    }
+    printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
+    draw_graph(gen + 1, peak);
+}
+
+int main(void)
+{
+    /* Full buffering: printf collects text and only shows it on
+     * fflush(). That stops the animation from flickering.        */
+    static char out_buffer[1 << 18];
+    setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
+
+    enable_colors();
+    use_utf8();
+    srand((unsigned)time(NULL));   /* different random world each run */
+
+    show_menu();
+
+    /* 1) Ask the player what to run. The last number is the default. */
+    int choice = read_int("  Pick a pattern", 1, 9, 4);
+    int soup_percent = 25;
+    if (choice == 1) {
+        soup_percent = read_int("  How crowded is the soup (% alive)", 1, 100, 25);
+    }
+    int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
+    int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
+    wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
+
+    /* 2) Start from an empty world and place the chosen pattern. */
+    const char *name = setup_world(choice, soup_percent);
+
     /* 3) Get the screen ready for the animation. */
     signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
@@ -748,15 +785,7 @@ int main(void)
     }
 
     /* 5) Say why we stopped, then show the results. */
-    if (stop_requested) {
-        printf("\n Stopped at generation %d. %d cells are still alive.\n",
-               gen, count_alive());
-    } else if (!frozen) {
-        printf("\n Finished %d generations. %d cells are still alive.\n",
-               gen, count_alive());
-    }
-    printf(" Peak population: %d cells at generation %d.\n", peak, peak_gen);
-    draw_graph(gen + 1, peak);
+    print_results(gen, frozen, peak, peak_gen);
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
