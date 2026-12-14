@@ -38,8 +38,9 @@
 #endif
 
 #include <stdio.h>    /* printf, fgets, fflush            */
-#include <stdlib.h>   /* rand, srand                       */
-#include <string.h>   /* strlen                            */
+#include <errno.h>    /* errno, to spot numbers that are too big */
+#include <stdlib.h>   /* rand, srand, strtol               */
+#include <string.h>   /* strlen, strchr                    */
 #include <time.h>     /* time() for a random seed          */
 #include <signal.h>   /* signal, to notice Ctrl+C          */
 
@@ -521,12 +522,15 @@ void draw(int generation, int total, const char *name)
  *  Ask the user for a whole number between min and max.
  *  Pressing Enter on an empty line picks the default.
  *  We read a whole line with fgets (safer than scanf) and then
- *  pull the number out of it with sscanf.
+ *  check it carefully with strtol:
+ *    - "12abc", "3.5" and "1 2" are rejected (leftover text)
+ *    - huge numbers are rejected (errno becomes ERANGE)
+ *    - a line that is too long for the buffer is thrown away,
+ *      so its leftover part is not read as the next answer
  * ------------------------------------------------------------ */
 int read_int(const char *question, int min, int max, int def)
 {
     char line[64];
-    int value;
 
     while (1) {
         printf("%s [%d-%d, Enter = %d]: ", question, min, max, def);
@@ -535,13 +539,35 @@ int read_int(const char *question, int min, int max, int def)
         if (fgets(line, sizeof line, stdin) == NULL) {
             return def;                       /* input ended: use default */
         }
-        if (line[0] == '\n') {
-            return def;                       /* empty line: use default  */
+
+        /* No newline in the line means it was longer than the buffer.
+         * Read and drop the rest of it, then ask again.              */
+        if (strchr(line, '\n') == NULL && !feof(stdin)) {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) { }
+            printf("  That line is too long.\n");
+            continue;
         }
-        if (sscanf(line, "%d", &value) == 1 && value >= min && value <= max) {
-            return value;
+
+        char *end;
+        errno = 0;
+        long value = strtol(line, &end, 10);
+
+        if (end == line) {
+            /* No digits found. An empty or blank line means default. */
+            while (*end == ' ' || *end == '\t' || *end == '\r') end++;
+            if (*end == '\n' || *end == '\0') {
+                return def;
+            }
+        } else {
+            /* Only spaces may follow the number. */
+            while (*end == ' ' || *end == '\t' || *end == '\r') end++;
+            if ((*end == '\n' || *end == '\0') && errno != ERANGE
+                && value >= min && value <= max) {
+                return (int)value;
+            }
         }
-        printf("  Please type a number from %d to %d.\n", min, max);
+        printf("  Please type a whole number from %d to %d.\n", min, max);
     }
 }
 
