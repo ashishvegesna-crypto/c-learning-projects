@@ -16,7 +16,8 @@
  *
  *  HOW THE PROGRAM FLOWS (start reading at main, at the bottom):
  *
- *    main            asks the questions (read_int), then
+ *    main            repeats run_game until the player says no
+ *    run_game        asks the questions (read_int), then
  *      |               setup_world places the chosen pattern
  *      |               print_summary shows the chosen settings
  *      |
@@ -743,16 +744,14 @@ void print_results(int gen, int frozen, int peak, int peak_gen)
     draw_graph(gen + 1, peak);
 }
 
-int main(void)
+/* ------------------------------------------------------------
+ *  One complete game: ask the questions, run the simulation and
+ *  show the results. main calls this again if the player wants
+ *  to play again, so everything is set up fresh each time.
+ * ------------------------------------------------------------ */
+void run_game(void)
 {
-    /* Full buffering: printf collects text and only shows it on
-     * fflush(). That stops the animation from flickering.        */
-    static char out_buffer[1 << 18];
-    setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
-
-    enable_colors();
-    use_utf8();
-    srand((unsigned)time(NULL));   /* different random world each run */
+    stop_requested = 0;            /* forget an earlier Ctrl+C */
 
     show_menu();
 
@@ -771,7 +770,6 @@ int main(void)
 
     /* 3) Show the settings, then get the screen ready. */
     print_summary(name, soup_percent, generations, delay);
-    signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
     printf("\033[?25l");           /* hide the blinking cursor    */
 
@@ -813,6 +811,29 @@ int main(void)
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
+}
+
+int main(void)
+{
+    /* Full buffering: printf collects text and only shows it on
+     * fflush(). That stops the animation from flickering.        */
+    static char out_buffer[1 << 18];
+    setvbuf(stdout, out_buffer, _IOFBF, sizeof out_buffer);
+
+    enable_colors();
+    use_utf8();
+    srand((unsigned)time(NULL));   /* different random world each run */
+    signal(SIGINT, handle_ctrl_c);
+
+    /* Play again until the player says no. Pressing Enter (or the
+     * input ending) means no, so the program always ends.         */
+    int again;
+    do {
+        run_game();
+        again = read_int("\n  Play again? (0 = no, 1 = yes)", 0, 1, 0);
+    } while (again == 1);
+
+    printf("\n  Thanks for playing!\n");
     restore_code_page();
     return 0;
 }
