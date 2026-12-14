@@ -278,13 +278,14 @@ void place_pattern(const char *pattern[], int rows, int top, int left)
 }
 
 /* ------------------------------------------------------------
- *  Fill the grid randomly. About 1 in 4 cells start alive.
+ *  Fill the grid randomly. percent is the chance (0-100) that a
+ *  cell starts alive, so 25 means about 1 cell in 4.
  * ------------------------------------------------------------ */
-void random_fill(void)
+void random_fill(int percent)
 {
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < COLS; c++) {
-            grid[r][c] = (rand() % 4 == 0);
+            grid[r][c] = (rand() % 100 < percent);
         }
     }
 }
@@ -655,6 +656,10 @@ int main(void)
 
     /* 1) Ask the player what to run. The last number is the default. */
     int choice = read_int("  Pick a pattern", 1, 9, 4);
+    int soup_percent = 25;
+    if (choice == 1) {
+        soup_percent = read_int("  How crowded is the soup (% alive)", 1, 100, 25);
+    }
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
@@ -666,7 +671,7 @@ int main(void)
 
     switch (choice) {
     case 1:
-        random_fill();
+        random_fill(soup_percent);
         name = "Random soup";
         break;
     case 2:
