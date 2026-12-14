@@ -221,6 +221,26 @@ const char *SPACESHIP[] = {
     "OOOO.",
 };
 
+/* Acorn: 7 cells that keep growing for over 5000 generations. */
+const char *ACORN[] = {
+    ".O.....",
+    "...O...",
+    "OO..OOO",
+};
+
+/* Diehard: it looks harmless, but it vanishes after exactly 130 generations. */
+const char *DIEHARD[] = {
+    "......O.",
+    "OO......",
+    ".O...OOO",
+};
+
+/* Pentadecathlon: a row of 10 cells turns into an oscillator that
+ * repeats every 15 generations.                                    */
+const char *PENTADECATHLON[] = {
+    "OOOOOOOOOO",
+};
+
 /* Number of rows in a pattern = total size / size of one row. */
 #define PATTERN_ROWS(p) ((int)(sizeof(p) / sizeof(p[0])))
 
@@ -602,10 +622,13 @@ int main(void)
     printf("  3. Pulsar          (an oscillator that breathes)\n");
     printf("  4. Glider gun      (a machine that shoots gliders at an eater)\n");
     printf("  5. R-pentomino     (5 cells that explode)\n");
-    printf("  6. Spaceship       (flies straight; try it with joined edges)\n\n");
+    printf("  6. Spaceship       (flies straight; try it with joined edges)\n");
+    printf("  7. Acorn           (7 cells that grow for thousands of generations)\n");
+    printf("  8. Diehard         (looks harmless, vanishes after 130 generations)\n");
+    printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n\n");
 
     /* 1) Ask the player what to run. The last number is the default. */
-    int choice = read_int("  Pick a pattern", 1, 6, 4);
+    int choice = read_int("  Pick a pattern", 1, 9, 4);
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
@@ -636,6 +659,18 @@ int main(void)
     case 6:
         place_pattern(SPACESHIP, PATTERN_ROWS(SPACESHIP), 20, 2);
         name = "Spaceship";
+        break;
+    case 7:
+        place_pattern(ACORN, PATTERN_ROWS(ACORN), 20, 36);
+        name = "Acorn";
+        break;
+    case 8:
+        place_pattern(DIEHARD, PATTERN_ROWS(DIEHARD), 20, 36);
+        name = "Diehard";
+        break;
+    case 9:
+        place_pattern(PENTADECATHLON, PATTERN_ROWS(PENTADECATHLON), 22, 35);
+        name = "Pentadecathlon";
         break;
     default:
         place_pattern(R_PENTOMINO, PATTERN_ROWS(R_PENTOMINO), 20, 39);

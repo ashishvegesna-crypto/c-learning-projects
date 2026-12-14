@@ -12,7 +12,7 @@ gcc life.c -o life -Wall -Wextra
 ./life          # Windows PowerShell: .\life.exe
 ```
 
-Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, or a lightweight spaceship. Press Enter at each question to use the defaults.
+Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, a lightweight spaceship, the acorn, the diehard, or the pentadecathlon. Press Enter at each question to use the defaults.
 
 You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population, when it happened, and a small graph of the population over time. Press Ctrl+C to stop early and still see the results.
 
