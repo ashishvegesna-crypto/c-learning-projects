@@ -76,3 +76,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_primes.c`: list all primes up to a limit (up to 100000) with the Sieve of Eratosthenes, using an array of flags
 - `day04_gcd_lcm.c`: greatest common divisor with Euclid's algorithm (every step shown) and the least common multiple, using `long long`
 - `day04_attendance.c`: attendance percentage, and how many classes in a row you need to reach 75% (or how many you can still miss), using whole-number maths (the 75% is only an example, check your college)
+- `day04_number_bases.c`: a number in binary, octal and hexadecimal, converted with a division loop and checked against `printf`
