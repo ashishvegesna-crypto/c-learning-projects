@@ -838,37 +838,106 @@ int save_world(const char *filename)
 
 /* ------------------------------------------------------------
  *  Read a world file (the format save_world writes) into loaded[][].
- *  Lines that start with '#' are comments. 'O' is a live cell and
- *  every other character is a dead cell. Row 1 of the file is the
- *  top row of the world.
- *  Returns 1 if the file could be opened, 0 if not.
+ *    - Lines that start with '#' are comments, empty lines are skipped.
+ *    - Every other line is one row: 'O' = alive, '.' = dead.
+ *  A world smaller than 80 x 44 is placed in the middle.
+ *  Nothing is trusted: the file is checked as we read it, and if
+ *  anything is wrong we print a clear message and return 0, so the
+ *  program never writes outside the arrays. Returns 1 when it worked.
  * ------------------------------------------------------------ */
 int load_world(const char *filename)
 {
     FILE *f = fopen(filename, "r");
     if (f == NULL) {
+        printf("  Could not open %s (%s).\n", filename, strerror(errno));
         return 0;
     }
 
+    /* rows[] holds the rows of the file until we know they are all fine.
+     * The line buffer is bigger than a row, so a too-wide line is seen. */
+    static char rows[ROWS][COLS + 1];
+    char line[256];
+    int row_count = 0;
+    int widest = 0;
+    int line_number = 0;
+    int ok = 1;
+
+    while (ok && fgets(line, sizeof line, f) != NULL) {
+        line_number++;
+
+        if (strchr(line, '\n') == NULL && !feof(f)) {
+            printf("  Line %d is far too long for a world row (the most is %d cells).\n",
+                   line_number, COLS);
+            ok = 0;
+            break;
+        }
+
+        /* Drop the newline, a Windows '\r' and spaces at the end. */
+        int len = (int)strlen(line);
+        while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r'
+                           || line[len - 1] == ' ' || line[len - 1] == '\t')) {
+            line[--len] = '\0';
+        }
+
+        if (len == 0 || line[0] == '#') {
+            continue;                        /* blank line or comment */
+        }
+        if (row_count == ROWS) {
+            printf("  The world has more than %d rows (line %d). The most is %d.\n",
+                   ROWS, line_number, ROWS);
+            ok = 0;
+        } else if (len > COLS) {
+            printf("  Line %d has %d cells, but a row can have at most %d.\n",
+                   line_number, len, COLS);
+            ok = 0;
+        } else {
+            for (int c = 0; c < len; c++) {
+                if (line[c] != 'O' && line[c] != '.') {
+                    printf("  Line %d, column %d: found '%c'. Only O (alive) and . (dead) are allowed.\n",
+                           line_number, c + 1, (line[c] >= ' ' && line[c] <= '~') ? line[c] : '?');
+                    ok = 0;
+                    break;
+                }
+            }
+            if (ok) {
+                strcpy(rows[row_count++], line);
+                if (len > widest) widest = len;
+            }
+        }
+    }
+
+    if (ok && ferror(f)) {
+        printf("  Could not read %s. Is it really a text file?\n", filename);
+        ok = 0;
+    }
+    fclose(f);
+    if (!ok) {
+        return 0;
+    }
+    if (row_count == 0) {
+        printf("  %s has no world in it (no rows of O and .).\n", filename);
+        return 0;
+    }
+
+    /* Everything is fine: copy the rows into the middle of loaded[][]. */
+    int top = (ROWS - row_count) / 2;
+    int left = (COLS - widest) / 2;
+    int alive = 0;
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < COLS; c++) {
             loaded[r][c] = 0;
         }
     }
-
-    char line[COLS + 3];
-    int row = 0;
-    while (row < ROWS && fgets(line, sizeof line, f) != NULL) {
-        if (line[0] == '#') {
-            continue;
+    for (int r = 0; r < row_count; r++) {
+        for (int c = 0; rows[r][c] != '\0'; c++) {
+            loaded[top + r][left + c] = (rows[r][c] == 'O');
+            alive += loaded[top + r][left + c];
         }
-        for (int c = 0; c < COLS && line[c] != '\0'; c++) {
-            loaded[row][c] = (line[c] == 'O');
-        }
-        row++;
     }
-
-    fclose(f);
+    if (alive == 0) {
+        printf("  %s has no live cells, so nothing would happen.\n", filename);
+        return 0;
+    }
     return 1;
 }
 
@@ -888,7 +957,7 @@ int ask_load_world(void)
         if (load_world(filename)) {
             return 1;
         }
-        printf("  Could not open %s. Check the name and try again.\n", filename);
+        printf("  Please try another file.\n");
     }
 }
 
