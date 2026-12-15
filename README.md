@@ -81,3 +81,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_search.c`: linear search of up to 20 numbers that prints every position where the value is found and how many times it appears
 - `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
 - `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step (replaces the planned loan EMI program, which already exists)
+- `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it (replaces the planned Fibonacci program, which already exists as `day03_fibonacci.c`)
