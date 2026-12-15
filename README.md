@@ -78,3 +78,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_attendance.c`: attendance percentage, and how many classes in a row you need to reach 75% (or how many you can still miss), using whole-number maths (the 75% is only an example, check your college)
 - `day04_number_bases.c`: a number in binary, octal and hexadecimal, converted with a division loop and checked against `printf`
 - `day04_sort_marks.c`: sort up to 20 marks from highest to lowest with bubble sort, showing the list after every pass and stopping early when a pass makes no swaps
+- `day04_search.c`: linear search of up to 20 numbers that prints every position where the value is found and how many times it appears
