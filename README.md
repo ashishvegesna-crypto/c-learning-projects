@@ -79,3 +79,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_number_bases.c`: a number in binary, octal and hexadecimal, converted with a division loop and checked against `printf`
 - `day04_sort_marks.c`: sort up to 20 marks from highest to lowest with bubble sort, showing the list after every pass and stopping early when a pass makes no swaps
 - `day04_search.c`: linear search of up to 20 numbers that prints every position where the value is found and how many times it appears
+- `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
