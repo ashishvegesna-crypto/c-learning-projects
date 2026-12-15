@@ -74,3 +74,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (replaces the planned interest comparison, which `day03_simple_interest.c` already does; the rates are only examples)
 - `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
 - `day04_primes.c`: list all primes up to a limit (up to 100000) with the Sieve of Eratosthenes, using an array of flags
+- `day04_gcd_lcm.c`: greatest common divisor with Euclid's algorithm (every step shown) and the least common multiple, using `long long`
