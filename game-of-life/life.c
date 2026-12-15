@@ -18,6 +18,7 @@
  *
  *    main            repeats run_game until the player says no
  *    run_game        asks the questions (read_int), then
+ *      |               ask_load_world reads a world file (choice 11)
  *      |               setup_world places the chosen pattern
  *      |               print_summary shows the chosen settings
  *      |
@@ -253,6 +254,9 @@ const char *PI_HEPTOMINO[] = {
     "O.O",
     "O.O",
 };
+
+/* A world read from a file waits here until setup_world copies it in. */
+int loaded[ROWS][COLS];
 
 /* Number of rows in a pattern = total size / size of one row. */
 #define PATTERN_ROWS(p) ((int)(sizeof(p) / sizeof(p[0])))
@@ -688,7 +692,8 @@ void show_menu(void)
     printf("  7. Acorn           (7 cells that grow for thousands of generations)\n");
     printf("  8. Diehard         (looks harmless, vanishes after 130 generations)\n");
     printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n");
-    printf("  10. Pi-heptomino   (7 cells that grow, then settle down)\n\n");
+    printf("  10. Pi-heptomino   (7 cells that grow, then settle down)\n");
+    printf("  11. From a file    (a world you saved earlier)\n\n");
 }
 
 /* ------------------------------------------------------------
@@ -734,6 +739,14 @@ const char *setup_world(int choice, int soup_percent)
     case 9:
         place_pattern(PENTADECATHLON, PATTERN_ROWS(PENTADECATHLON), 22, 35);
         name = "Pentadecathlon";
+        break;
+    case 11:
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                grid[r][c] = loaded[r][c];
+            }
+        }
+        name = "World from a file";
         break;
     case 10:
         place_pattern(PI_HEPTOMINO, PATTERN_ROWS(PI_HEPTOMINO), 20, 39);
@@ -824,6 +837,62 @@ int save_world(const char *filename)
 }
 
 /* ------------------------------------------------------------
+ *  Read a world file (the format save_world writes) into loaded[][].
+ *  Lines that start with '#' are comments. 'O' is a live cell and
+ *  every other character is a dead cell. Row 1 of the file is the
+ *  top row of the world.
+ *  Returns 1 if the file could be opened, 0 if not.
+ * ------------------------------------------------------------ */
+int load_world(const char *filename)
+{
+    FILE *f = fopen(filename, "r");
+    if (f == NULL) {
+        return 0;
+    }
+
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            loaded[r][c] = 0;
+        }
+    }
+
+    char line[COLS + 3];
+    int row = 0;
+    while (row < ROWS && fgets(line, sizeof line, f) != NULL) {
+        if (line[0] == '#') {
+            continue;
+        }
+        for (int c = 0; c < COLS && line[c] != '\0'; c++) {
+            loaded[row][c] = (line[c] == 'O');
+        }
+        row++;
+    }
+
+    fclose(f);
+    return 1;
+}
+
+/* ------------------------------------------------------------
+ *  Ask which file to load. Enter gives up. Returns 1 when a
+ *  world was loaded.
+ * ------------------------------------------------------------ */
+int ask_load_world(void)
+{
+    char filename[100];
+
+    while (1) {
+        if (!read_text("  File to load (Enter = use the glider gun instead): ",
+                       filename, sizeof filename)) {
+            return 0;
+        }
+        if (load_world(filename)) {
+            return 1;
+        }
+        printf("  Could not open %s. Check the name and try again.\n", filename);
+    }
+}
+
+/* ------------------------------------------------------------
  *  Offer to save the final world. Enter means no thanks.
  * ------------------------------------------------------------ */
 void ask_save_world(void)
@@ -854,12 +923,15 @@ void run_game(void)
     show_menu();
 
     /* 1) Ask the player what to run. The last number is the default. */
-    int choice = read_int("  Pick a pattern", 1, 10, 4);
+    int choice = read_int("  Pick a pattern", 1, 11, 4);
     int soup_percent = 25;
     int seed = 0;                  /* 0 = a different soup every time */
     if (choice == 1) {
         soup_percent = read_int("  How crowded is the soup (% alive)", 1, 100, 25);
         seed = read_int("  Seed to repeat a soup (0 = random)", 0, 999999, 0);
+    }
+    if (choice == 11 && !ask_load_world()) {
+        choice = 4;                /* no file: fall back to the glider gun */
     }
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
