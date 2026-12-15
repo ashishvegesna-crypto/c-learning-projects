@@ -86,3 +86,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops (replaces the planned matrix addition, which already exists as `day04_matrix_add.c`)
 - `day04_caesar_cipher.c`: encode or decode a line of text by shifting letters along the alphabet, using `<ctype.h>` and `%` to wrap from Z to A (a puzzle, not real security)
 - `day04_array_stats.c`: smallest, largest, sum, mean, median and mode of up to 20 numbers, sorting a copy of the list so the original order is kept
+- `day04_roman_numerals.c`: convert 1 to 3999 to Roman numerals and back, using a table of values and a check that the numeral is written correctly
