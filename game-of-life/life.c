@@ -256,6 +256,25 @@ const char *PI_HEPTOMINO[] = {
     "O.O",
 };
 
+/* Small oscillators, the "garden" of choice 12. Each is placed on its own. */
+const char *BLINKER[] = {     /* period 2 */
+    "OOO",
+};
+const char *TOAD[] = {        /* period 2 */
+    ".OOO",
+    "OOO.",
+};
+const char *BEACON[] = {      /* period 2 */
+    "OO..",
+    "OO..",
+    "..OO",
+    "..OO",
+};
+const char *BLOCK[] = {       /* does not change at all */
+    "OO",
+    "OO",
+};
+
 /* A world read from a file waits here until setup_world copies it in. */
 int loaded[ROWS][COLS];
 
@@ -740,7 +759,8 @@ void show_menu(void)
     printf("  8. Diehard         (looks harmless, vanishes after 130 generations)\n");
     printf("  9. Pentadecathlon  (a row of 10 cells that turns into an oscillator)\n");
     printf("  10. Pi-heptomino   (7 cells that grow, then settle down)\n");
-    printf("  11. From a file    (a world you saved earlier)\n\n");
+    printf("  11. From a file    (a world you saved earlier)\n");
+    printf("  12. Oscillator garden (blinker, toad, beacon and a block side by side)\n\n");
 }
 
 /* ------------------------------------------------------------
@@ -794,6 +814,13 @@ const char *setup_world(int choice, int soup_percent)
             }
         }
         name = "World from a file";
+        break;
+    case 12:
+        place_pattern(BLINKER, PATTERN_ROWS(BLINKER), 22, 15);
+        place_pattern(TOAD, PATTERN_ROWS(TOAD), 21, 30);
+        place_pattern(BEACON, PATTERN_ROWS(BEACON), 20, 46);
+        place_pattern(BLOCK, PATTERN_ROWS(BLOCK), 21, 62);
+        name = "Oscillator garden";
         break;
     case 10:
         place_pattern(PI_HEPTOMINO, PATTERN_ROWS(PI_HEPTOMINO), 20, 39);
@@ -1039,7 +1066,7 @@ void run_game(void)
     show_menu();
 
     /* 1) Ask the player what to run. The last number is the default. */
-    int choice = read_int("  Pick a pattern", 1, 11, 4);
+    int choice = read_int("  Pick a pattern", 1, 12, 4);
     int soup_percent = 25;
     int seed = 0;                  /* 0 = a different soup every time */
     if (choice == 1) {
