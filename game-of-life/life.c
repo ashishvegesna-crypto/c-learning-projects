@@ -18,6 +18,7 @@
  *
  *    main            repeats run_game until the player says no
  *    run_game        asks the questions (read_int), then
+ *      |               find_repeat spots a world that repeats (oscillators)
  *      |               ask_load_world reads a world file (choice 11)
  *      |               setup_world places the chosen pattern
  *      |               print_summary shows the chosen settings
@@ -395,6 +396,52 @@ int count_alive(void)
         }
     }
     return alive;
+}
+
+/* ------------------------------------------------------------
+ *  Spotting a repeating world.
+ *  Many worlds end up as oscillators (like the pulsar) that return
+ *  to the same picture again and again. We keep copies of the last
+ *  MAX_PERIOD worlds, and each generation we compare the new world
+ *  with them. If it matches the world from p generations ago, the
+ *  world repeats every p generations.
+ * ------------------------------------------------------------ */
+#define MAX_PERIOD 30
+
+unsigned char recent[MAX_PERIOD][ROWS][COLS];
+
+/* Call once per generation, with gen = the generation number.
+ * Returns the period (2 to MAX_PERIOD) if the world just repeated an
+ * earlier one, or 0 if not. Period 1 (a frozen world) is already
+ * noticed by step(), so we start at 2.                              */
+int find_repeat(int gen)
+{
+    int period = 0;
+
+    for (int p = 2; p <= MAX_PERIOD && p <= gen && period == 0; p++) {
+        int same = 1;
+        int slot = (gen - p) % MAX_PERIOD;
+        for (int r = 0; r < ROWS && same; r++) {
+            for (int c = 0; c < COLS; c++) {
+                if (recent[slot][r][c] != grid[r][c]) {
+                    same = 0;
+                    break;
+                }
+            }
+        }
+        if (same) {
+            period = p;
+        }
+    }
+
+    /* Remember this world. It overwrites the one from MAX_PERIOD ago,
+     * which we have just compared with anyway.                        */
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            recent[gen % MAX_PERIOD][r][c] = (unsigned char)grid[r][c];
+        }
+    }
+    return period;
 }
 
 /* A colour is 3 numbers, so we group them in a struct. */
@@ -1005,6 +1052,7 @@ void run_game(void)
     int generations = read_int("  How many generations", 10, MAX_GENERATIONS, 300);
     int delay = read_int("  Delay between frames in ms", 10, 1000, 80);
     wrap_edges = read_int("  Join the edges? (0 = no, 1 = yes)", 0, 1, 0);
+    int stop_on_repeat = read_int("  Stop when the world repeats? (0 = no, 1 = yes)", 0, 1, 0);
 
     /* 2) Start from an empty world and place the chosen pattern.
      *    The same seed always gives the same soup, so a run you liked
@@ -1027,6 +1075,9 @@ void run_game(void)
     int peak = count_alive();      /* most cells alive at once...  */
     int peak_gen = 0;              /* ...and when that happened    */
     history[0] = peak;
+    int period = 0;                /* how often the world repeats, 0 = not yet */
+    int repeat_gen = 0;            /* generation where we first noticed it     */
+    find_repeat(0);                /* remember the starting world */
     draw(gen, generations, name);
 
     /* 4) The main loop: wait, update the world, draw it, repeat. */
@@ -1053,9 +1104,24 @@ void run_game(void)
             frozen = 1;
             break;
         }
+        int found = find_repeat(gen);
+        if (found > 0 && period == 0) {
+            period = found;
+            repeat_gen = gen;
+            if (stop_on_repeat) {
+                printf("\n The world repeats every %d generations (seen at generation %d).\n",
+                       period, gen);
+                frozen = 1;
+                break;
+            }
+        }
     }
 
     /* 5) Say why we stopped, then show the results. */
+    if (period > 0 && !stop_on_repeat) {
+        printf("\n The world began repeating every %d generations at generation %d.\n",
+               period, repeat_gen);
+    }
     print_results(gen, frozen, peak, peak_gen);
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
