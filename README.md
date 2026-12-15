@@ -72,3 +72,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_fibonacci.c`: the first Fibonacci numbers and their sum, and why 92 terms is the limit for `unsigned long long`
 - `day04_grades.c`: marks in up to 10 subjects stored in arrays, with a grade for each, the average, and the highest and lowest mark (the grade limits are only examples)
 - `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (replaces the planned interest comparison, which `day03_simple_interest.c` already does; the rates are only examples)
+- `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
