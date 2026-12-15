@@ -771,7 +771,7 @@ void print_summary(const char *name, int soup_percent, int seed,
     printf("\n  Your settings:\n");
     if (strcmp(name, "Random soup") == 0) {
         printf("    Pattern:      %s (%d%% alive)\n", name, soup_percent);
-        if (seed > 0) printf("    Seed:         %d\n", seed);
+        printf("    Seed:         %d (type it next time to repeat this soup)\n", seed);
     } else {
         printf("    Pattern:      %s\n", name);
     }
@@ -1008,12 +1008,13 @@ void run_game(void)
 
     /* 2) Start from an empty world and place the chosen pattern.
      *    The same seed always gives the same soup, so a run you liked
-     *    can be played again. srand(time) gives a new soup each time. */
-    if (seed > 0) {
-        srand((unsigned)seed);
-    } else {
-        srand((unsigned)time(NULL));
+     *    can be played again. */
+    if (seed == 0) {
+        /* No seed typed: make one from the clock, so it can be shown
+         * and typed in later to get the same soup again.            */
+        seed = (int)(time(NULL) % 999999) + 1;
     }
+    srand((unsigned)seed);
     const char *name = setup_world(choice, soup_percent);
 
     /* 3) Show the settings, then get the screen ready. */
