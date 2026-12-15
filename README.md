@@ -71,3 +71,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
 - `day03_fibonacci.c`: the first Fibonacci numbers and their sum, and why 92 terms is the limit for `unsigned long long`
 - `day04_grades.c`: marks in up to 10 subjects stored in arrays, with a grade for each, the average, and the highest and lowest mark (the grade limits are only examples)
+- `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (replaces the planned interest comparison, which `day03_simple_interest.c` already does; the rates are only examples)
