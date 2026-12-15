@@ -26,6 +26,7 @@
  *      |               draw   uses draw_two_cells and cell_color
  *      |
  *      +-> end:      print_results shows the results and calls draw_graph
+ *                      ask_save_world offers to save the final world
  *
  *  Compile (Windows PowerShell or Linux):
  *      gcc life.c -o life -Wall -Wextra
@@ -583,6 +584,35 @@ int read_int(const char *question, int min, int max, int def)
     }
 }
 
+/* ------------------------------------------------------------
+ *  Ask for a line of text, such as a file name. Returns 1 if the
+ *  player typed something, 0 if they just pressed Enter (or the
+ *  input ended). A line that is too long is thrown away, like in
+ *  read_int, and we ask again.
+ * ------------------------------------------------------------ */
+int read_text(const char *question, char *text, int size)
+{
+    while (1) {
+        printf("%s", question);
+        fflush(stdout);
+
+        if (fgets(text, size, stdin) == NULL) {
+            text[0] = '\0';
+            return 0;
+        }
+        if (strchr(text, '\n') == NULL && !feof(stdin)) {
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) { }
+            printf("  That line is too long.\n");
+            continue;
+        }
+
+        /* Cut off the newline (and a Windows '\r') at the end. */
+        text[strcspn(text, "\r\n")] = '\0';
+        return text[0] != '\0';
+    }
+}
+
 /* Number of live cells in every generation, for the graph. */
 int history[MAX_GENERATIONS + 1];
 
@@ -768,6 +798,51 @@ void print_results(int gen, int frozen, int peak, int peak_gen)
 }
 
 /* ------------------------------------------------------------
+ *  Write the world to a plain text file, one line per row:
+ *  'O' = alive, '.' = dead (the same letters as the patterns
+ *  above). Lines that start with '#' are comments.
+ *  Returns 1 if it worked, 0 if the file could not be written.
+ * ------------------------------------------------------------ */
+int save_world(const char *filename)
+{
+    FILE *f = fopen(filename, "w");
+    if (f == NULL) {
+        return 0;
+    }
+
+    fprintf(f, "# Life in the terminal: world of %d x %d cells\n", COLS, ROWS);
+    fprintf(f, "# O = alive, . = dead\n");
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            fputc(grid[r][c] ? 'O' : '.', f);
+        }
+        fputc('\n', f);
+    }
+
+    /* fclose can fail too (for example when the disk is full). */
+    return fclose(f) == 0;
+}
+
+/* ------------------------------------------------------------
+ *  Offer to save the final world. Enter means no thanks.
+ * ------------------------------------------------------------ */
+void ask_save_world(void)
+{
+    char filename[100];
+
+    if (!read_text("\n  Save the final world to a file? (file name, Enter = no): ",
+                   filename, sizeof filename)) {
+        return;
+    }
+    if (save_world(filename)) {
+        printf("  Saved the world (%d cells alive) to %s\n", count_alive(), filename);
+    } else {
+        printf("  Sorry, could not write %s. Is the name valid and the folder writable?\n",
+               filename);
+    }
+}
+
+/* ------------------------------------------------------------
  *  One complete game: ask the questions, run the simulation and
  *  show the results. main calls this again if the player wants
  *  to play again, so everything is set up fresh each time.
@@ -843,6 +918,8 @@ void run_game(void)
     printf("\033[0m");             /* reset colours, just in case */
     printf("\033[?25h");           /* show the cursor again       */
     fflush(stdout);
+
+    ask_save_world();
 }
 
 int main(void)
@@ -854,7 +931,7 @@ int main(void)
 
     enable_colors();
     use_utf8();
-        signal(SIGINT, handle_ctrl_c);
+    signal(SIGINT, handle_ctrl_c);
 
     /* Play again until the player says no. Pressing Enter (or the
      * input ending) means no, so the program always ends.         */
