@@ -83,3 +83,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step (replaces the planned loan EMI program, which already exists)
 - `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it (replaces the planned Fibonacci program, which already exists as `day03_fibonacci.c`)
 - `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s` (replaces the planned Game of Life change, which already existed)
+- `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops (replaces the planned matrix addition, which already exists as `day04_matrix_add.c`)
