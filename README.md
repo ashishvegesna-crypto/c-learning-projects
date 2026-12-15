@@ -22,6 +22,27 @@ What it uses: 2D arrays, structs for colours, double buffering (`grid` and `next
 
 Cells change colour smoothly as they get older: pale yellow (just born), green, sky blue, then indigo. A cell that dies leaves a purple glow that fades away.
 
+### Saving and loading a world
+
+At the end of a run, the program asks `Save the final world to a file?`. Type a file name such as `mine.txt` and press Enter (or just press Enter to skip). The file is plain text, one line per row of the world, with `O` for a live cell and `.` for a dead cell:
+
+```
+# Life in the terminal: world of 80 x 44 cells
+# O = alive, . = dead
+.O..
+..O.
+OOO.
+```
+
+To start from a saved world, pick choice 11 (`From a file`) and type the file name. Press Enter instead to use the glider gun. You can also write a world by hand in any text editor:
+
+- A line that starts with `#` is a comment, and empty lines are ignored.
+- A world can be up to 80 characters wide and 44 rows tall. A smaller world is placed in the middle of the screen.
+- Only `O` and `.` are allowed in a row.
+- If the file is missing, empty, too big, or has other characters, the program says what is wrong and asks for another file.
+
+Try [`example_world.txt`](game-of-life/example_world.txt): two gliders that crash, a blinker and a block. Run `./life`, choose 11 and type `example_world.txt` (start the program from inside the `game-of-life` folder).
+
 If you see codes like `←[48;2;` instead of coloured squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
 
 ## Practice
