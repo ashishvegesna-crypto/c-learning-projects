@@ -102,3 +102,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day04_armstrong_perfect.c`: check whether a number is an Armstrong number or a perfect number, and list both kinds up to it (up to 100000), using `%`, `/` and a loop instead of the maths library
 - `day04_bank_account.c`: a tiny bank account with a menu (balance, deposit, withdraw, last 5 transactions), a `struct` passed by pointer, and money kept in whole paise instead of `float`
 - `day04_collatz.c`: the Collatz sequence (halve if even, triple plus one if odd) with its step count and highest value, and the longest sequence up to your number (up to 1000000), using `unsigned long long`
+- `day05_student_records.c`: store up to 10 students (name and mark) in an array of structs, then list them with the class average, using `fgets` for names with spaces (too-long names are cut, bad marks are asked again)
