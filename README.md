@@ -107,3 +107,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws (replaces the planned guessing game, which already exists as `day03_guess_number.c`)
 - `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
 - `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
+- `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
