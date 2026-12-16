@@ -105,3 +105,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day05_student_records.c`: store up to 10 students (name and mark) in an array of structs, then list them with the class average, using `fgets` for names with spaces (too-long names are cut, bad marks are asked again)
 - `day05_expense_tracker.c`: add up to 20 expenses (a description and an amount like 12.50), list them and show the total, with money kept in whole paise instead of `float`
 - `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws (replaces the planned guessing game, which already exists as `day03_guess_number.c`)
+- `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
