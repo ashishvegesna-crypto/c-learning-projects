@@ -163,6 +163,11 @@ int trail[ROWS][COLS];   /* glow left behind by a cell that died        */
  * 1 = the edges are joined: leave on the right, come back on the left. */
 int wrap_edges = 0;
 
+/* Running totals for the results: how many cells were born and how
+ * many died over the whole run (run_game sets them to 0 each game). */
+long long total_births = 0;
+long long total_deaths = 0;
+
 /* ------------------------------------------------------------
  *  Patterns, drawn as text. 'O' = alive, '.' = dead.
  *  A pattern is an array of strings (char pointers).
@@ -386,6 +391,11 @@ int step(void)
         for (int c = 0; c < COLS; c++) {
             if (grid[r][c] != next[r][c]) {
                 changed = 1;
+            }
+            if (!grid[r][c] && next[r][c]) {
+                total_births++;       /* dead -> alive */
+            } else if (grid[r][c] && !next[r][c]) {
+                total_deaths++;       /* alive -> dead */
             }
             if (grid[r][c] && next[r][c]) {
                 age[r][c]++;          /* survived: one generation older */
@@ -881,6 +891,8 @@ void print_results(int gen, int frozen, int peak, int peak_gen)
     }
     printf(" Average population: %.1f cells over %d generations.\n",
            (double)total / (gen + 1), gen + 1);
+    printf(" Births: %lld cells were born and %lld cells died.\n",
+           total_births, total_deaths);
     draw_graph(gen + 1, peak);
 }
 
@@ -1062,6 +1074,8 @@ void ask_save_world(void)
 void run_game(void)
 {
     stop_requested = 0;            /* forget an earlier Ctrl+C */
+    total_births = 0;              /* and the totals of the last game */
+    total_deaths = 0;
 
     show_menu();
 
