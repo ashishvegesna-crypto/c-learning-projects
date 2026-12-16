@@ -869,6 +869,26 @@ void print_summary(const char *name, int soup_percent, int seed,
 }
 
 /* ------------------------------------------------------------
+ *  Say how many cells are alive during one full loop of a repeating
+ *  world: the smallest and the biggest number in history[] over the
+ *  last "period" generations up to and including gen.
+ * ------------------------------------------------------------ */
+void print_cycle_population(int gen, int period)
+{
+    int low = history[gen];
+    int high = history[gen];
+    for (int i = gen - period + 1; i <= gen; i++) {
+        if (history[i] < low) low = history[i];
+        if (history[i] > high) high = history[i];
+    }
+    if (low == high) {
+        printf(" During the loop, %d cells are alive each generation.\n", low);
+    } else {
+        printf(" During the loop, between %d and %d cells are alive.\n", low, high);
+    }
+}
+
+/* ------------------------------------------------------------
  *  Say why the run stopped, then show peak population and graph.
  *  (When the world froze or died out, main already said so.)
  * ------------------------------------------------------------ */
@@ -1171,6 +1191,7 @@ void run_game(void)
             if (stop_on_repeat) {
                 printf("\n The world repeats every %d generations (seen at generation %d).\n",
                        period, gen);
+                print_cycle_population(gen, period);
                 frozen = 1;
                 break;
             }
@@ -1181,6 +1202,7 @@ void run_game(void)
     if (period > 0 && !stop_on_repeat) {
         printf("\n The world began repeating every %d generations at generation %d.\n",
                period, repeat_gen);
+        print_cycle_population(gen, period);
     }
     print_results(gen, frozen, peak, peak_gen);
     printf("\033[0m");             /* reset colours, just in case */
