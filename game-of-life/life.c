@@ -886,13 +886,32 @@ void print_results(int gen, int frozen, int peak, int peak_gen)
     /* Average = total of all generations / number of generations.
      * long long, because 5000 generations x 3520 cells is a big total. */
     long long total = 0;
+    int lowest = history[0];
     for (int i = 0; i <= gen; i++) {
         total += history[i];
+        if (history[i] < lowest) {
+            lowest = history[i];
+        }
     }
     printf(" Average population: %.1f cells over %d generations.\n",
            (double)total / (gen + 1), gen + 1);
+    printf(" Lowest population: %d cells.\n", lowest);
     printf(" Births: %lld cells were born and %lld cells died.\n",
            total_births, total_deaths);
+
+    /* age[][] counts how long each live cell has survived, so the
+     * biggest number in it belongs to the oldest cell.            */
+    int oldest = 0;
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (grid[r][c] && age[r][c] > oldest) {
+                oldest = age[r][c];
+            }
+        }
+    }
+    if (oldest > 0) {
+        printf(" Oldest cell alive at the end: %d generations old.\n", oldest);
+    }
     draw_graph(gen + 1, peak);
 }
 
