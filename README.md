@@ -6,21 +6,30 @@ Small projects I use to learn C. I'm a first-year B.Tech CSE student at SRM Univ
 
 ![R-pentomino after 500 generations, with the population graph below](game-of-life/screenshot.png)
 
+Conway's Game of Life in the terminal, in [`game-of-life/life.c`](game-of-life/life.c). The world is 80 x 44 cells, and each character on screen shows two cells using the half block symbol `▀`.
+
+### Features
+
+- 12 starting choices: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), R-pentomino, lightweight spaceship, acorn, diehard, pentadecathlon, pi-heptomino, a world loaded from a text file (choice 11) and an oscillator garden of a blinker, toad, beacon and block (choice 12).
+- Random soup: choose how crowded it is (1 to 100 percent of cells alive) and give a seed number. The same seed always makes the same soup (0 means a new soup every time, and the seed used is always shown so you can type it in later).
+- Joined edges: a glider that leaves on one side comes back on the other.
+- Loop detection: when the world settles into a loop (an oscillator such as the pulsar, with a period of 2 to 30 generations), the program tells you the period and how many cells are alive during the loop. You can ask it to stop there (the default is to keep running).
+- A short summary of your settings (pattern, generations, delay, edges and the rough run time) before the animation starts.
+- Cells change colour smoothly as they get older: pale yellow (just born), green, sky blue, then indigo. A cell that dies leaves a purple glow that fades away.
+- Results at the end: peak population and when it happened, average and lowest population, total births and deaths, the age of the oldest cell still alive, and a small graph of the population over time.
+- Save the final world to a text file and load it again later (see below).
+- Play again without restarting the program (answer 1; Enter means no).
+- Press Enter at each question to use the default. Press Ctrl+C during the animation to stop early and still see the results (at a question, Ctrl+C ends the program as usual).
+
+### Build and run
+
 ```
 cd game-of-life
-gcc life.c -o life -Wall -Wextra
+gcc -std=c17 -Wall -Wextra life.c -o life
 ./life          # Windows PowerShell: .\life.exe
 ```
 
-Pick a pattern: random soup, glider, pulsar, Gosper glider gun (with an "eater" that swallows its gliders), the R-pentomino, a lightweight spaceship, the acorn, the diehard, the pentadecathlon, the pi-heptomino, an oscillator garden (blinker, toad, beacon and block, choice 12), or a world loaded from a text file you saved earlier (choice 11). A world file that is missing, empty, too big or has wrong characters is refused with a clear message, and you can try another file. For the random soup you can also choose how crowded it is (1 to 100 percent of cells alive) and give a seed number: the same seed always makes the same soup, so you can replay one you liked (0 means a new soup every time, and the seed used is always shown so you can type it in later). The program also notices when the world has settled into a loop (an oscillator such as the pulsar, with a period of 2 to 30 generations) and tells you the period and how many cells are alive during the loop; you can ask it to stop at that point (the default is to keep running). Press Enter at each question to use the defaults. Before the animation starts, the program shows a short summary of your settings (pattern, generations, delay, edges and the rough run time). When a run ends, you can answer 1 to play again without restarting the program; Enter means no.
-
-You can also join the edges, so a glider that leaves on one side comes back on the other. At the end, the program shows the peak population, when it happened, the average population, how many cells were born and died in total, the lowest population, the age of the oldest cell still alive, and a small graph of the population over time. Press Ctrl+C during the animation to stop early and still see the results (at a question, Ctrl+C ends the program as usual). Afterwards the program offers to save the final world to a text file (type a file name, or press Enter to skip).
-
-The world is 80 x 44 cells. Each character on screen shows two cells, using the half block symbol `▀`.
-
-What it uses: 2D arrays, structs for colours, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `sscanf` for safe input.
-
-Cells change colour smoothly as they get older: pale yellow (just born), green, sky blue, then indigo. A cell that dies leaves a purple glow that fades away.
+What it uses: 2D arrays, structs for colours, double buffering (`grid` and `next`), arrays of strings for patterns, `#define` / `#ifdef` for Windows and Linux, ANSI escape codes for the animation, and `fgets` + `strtol` for safe input.
 
 ### Saving and loading a world
 
@@ -59,58 +68,84 @@ It ends with `12 checks, 0 failed.` when all is well.
 
 ## Practice
 
-Small daily C programs, one idea at a time, in [`practice`](practice/).
+Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
+
+```
+cd practice
+gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
+./day05_stack   # Windows PowerShell: .\day05_stack.exe
+```
+
+### Getting started: printing and basic input
 
 - `day01.c`: printing text with `printf`
 - `day02.c`: star triangle with nested `for` loops
+
+### Numbers and maths
+
 - `day03_calculator.c`: add, subtract, multiply and divide, with a check for division by zero
-- `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
-- `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
 - `day03_leap_year.c`: check whether a year is a leap year using `%`, `&&` and `||`
 - `day03_multiplication_table.c`: multiplication table for a chosen number with a `for` loop
-- `day03_bmi.c`: calculate BMI from weight and height and show its category with an `if` / `else if` chain
+- `day03_largest_of_three.c`: find the largest of three numbers with a helper function
+- `day03_prime_checker.c`: check whether a number is prime, using `break` and `%`
+- `day03_factorial.c`: factorial of 0 to 20 with a `for` loop, and why 20 is the limit
+- `day03_palindrome.c`: check whether a number is a palindrome by reversing its digits with a `while` loop
+- `day03_fibonacci.c`: the first Fibonacci numbers and their sum, and why 92 terms is the limit for `unsigned long long`
+- `day04_primes.c`: list all primes up to a limit (up to 100000) with the Sieve of Eratosthenes, using an array of flags
+- `day04_gcd_lcm.c`: greatest common divisor with Euclid's algorithm (every step shown) and the least common multiple, using `long long`
+- `day04_number_bases.c`: a number in binary, octal and hexadecimal, converted with a division loop and checked against `printf`
+- `day04_armstrong_perfect.c`: check whether a number is an Armstrong number or a perfect number, and list both kinds up to it (up to 100000), using `%`, `/` and a loop instead of the maths library
+- `day04_roman_numerals.c`: convert 1 to 3999 to Roman numerals and back, using a table of values and a check that the numeral is written correctly
+- `day04_collatz.c`: the Collatz sequence (halve if even, triple plus one if odd) with its step count and highest value, and the longest sequence up to your number (up to 1000000), using `unsigned long long`
+- `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s` (replaces the planned Game of Life change, which already existed)
 - `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
+- `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
+- `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
+
+### Money and everyday calculations
+
+- `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
 - `day03_cash_notes.c`: break an amount in rupees into the fewest notes and coins using an array
 - `day03_electricity_bill.c`: electricity bill with slab rates (the rates are only examples, not real ones)
 - `day03_discount.c`: final price after a discount and then tax
 - `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
-- `day03_largest_of_three.c`: find the largest of three numbers with a helper function
-- `day03_grade_calculator.c`: average of five marks and a letter grade (the grade limits are only examples)
 - `day03_simple_interest.c`: simple and compound interest with a year-by-year table
-- `day03_prime_checker.c`: check whether a number is prime, using `break` and `%`
-- `day03_factorial.c`: factorial of 0 to 20 with a `for` loop, and why 20 is the limit
-- `day03_palindrome.c`: check whether a number is a palindrome by reversing its digits with a `while` loop
-- `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
-- `day03_fibonacci.c`: the first Fibonacci numbers and their sum, and why 92 terms is the limit for `unsigned long long`
-- `day04_grades.c`: marks in up to 10 subjects stored in arrays, with a grade for each, the average, and the highest and lowest mark (the grade limits are only examples)
 - `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (replaces the planned interest comparison, which `day03_simple_interest.c` already does; the rates are only examples)
-- `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
-- `day04_primes.c`: list all primes up to a limit (up to 100000) with the Sieve of Eratosthenes, using an array of flags
-- `day04_gcd_lcm.c`: greatest common divisor with Euclid's algorithm (every step shown) and the least common multiple, using `long long`
+- `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples; replaces the planned bank account, which already exists as `day04_bank_account.c`)
+- `day04_bank_account.c`: a tiny bank account with a menu (balance, deposit, withdraw, last 5 transactions), a `struct` passed by pointer, and money kept in whole paise instead of `float`
+- `day05_expense_tracker.c`: add up to 20 expenses (a description and an amount like 12.50), list them and show the total, with money kept in whole paise instead of `float`
+- `day03_bmi.c`: calculate BMI from weight and height and show its category with an `if` / `else if` chain
+- `day03_grade_calculator.c`: average of five marks and a letter grade (the grade limits are only examples)
 - `day04_attendance.c`: attendance percentage, and how many classes in a row you need to reach 75% (or how many you can still miss), using whole-number maths (the 75% is only an example, check your college)
-- `day04_number_bases.c`: a number in binary, octal and hexadecimal, converted with a division loop and checked against `printf`
+
+### Arrays, sorting and searching
+
+- `day04_grades.c`: marks in up to 10 subjects stored in arrays, with a grade for each, the average, and the highest and lowest mark (the grade limits are only examples)
+- `day04_array_stats.c`: smallest, largest, sum, mean, median and mode of up to 20 numbers, sorting a copy of the list so the original order is kept
 - `day04_sort_marks.c`: sort up to 20 marks from highest to lowest with bubble sort, showing the list after every pass and stopping early when a pass makes no swaps
 - `day04_search.c`: linear search of up to 20 numbers that prints every position where the value is found and how many times it appears
-- `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
 - `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step (replaces the planned loan EMI program, which already exists)
-- `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it (replaces the planned Fibonacci program, which already exists as `day03_fibonacci.c`)
-- `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s` (replaces the planned Game of Life change, which already existed)
+- `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
 - `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops (replaces the planned matrix addition, which already exists as `day04_matrix_add.c`)
-- `day04_caesar_cipher.c`: encode or decode a line of text by shifting letters along the alphabet, using `<ctype.h>` and `%` to wrap from Z to A (a puzzle, not real security)
-- `day04_array_stats.c`: smallest, largest, sum, mean, median and mode of up to 20 numbers, sorting a copy of the list so the original order is kept
-- `day04_roman_numerals.c`: convert 1 to 3999 to Roman numerals and back, using a table of values and a check that the numeral is written correctly
-- `day04_armstrong_perfect.c`: check whether a number is an Armstrong number or a perfect number, and list both kinds up to it (up to 100000), using `%`, `/` and a loop instead of the maths library
-- `day04_bank_account.c`: a tiny bank account with a menu (balance, deposit, withdraw, last 5 transactions), a `struct` passed by pointer, and money kept in whole paise instead of `float`
-- `day04_collatz.c`: the Collatz sequence (halve if even, triple plus one if odd) with its step count and highest value, and the longest sequence up to your number (up to 1000000), using `unsigned long long`
-- `day05_student_records.c`: store up to 10 students (name and mark) in an array of structs, then list them with the class average, using `fgets` for names with spaces (too-long names are cut, bad marks are asked again)
-- `day05_expense_tracker.c`: add up to 20 expenses (a description and an amount like 12.50), list them and show the total, with money kept in whole paise instead of `float`
-- `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws (replaces the planned guessing game, which already exists as `day03_guess_number.c`)
-- `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
-- `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
-- `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
-- `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it; replaces the planned Caesar cipher, which already exists as `day04_caesar_cipher.c`)
-- `day05_palindrome.c`: check whether a phrase is a palindrome, ignoring spaces, capitals and punctuation, with two indexes moving towards each other and `<ctype.h>` (`day03_palindrome.c` does numbers)
-- `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples; replaces the planned bank account, which already exists as `day04_bank_account.c`)
-- `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
+
+### Text and strings
+
+- `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it (replaces the planned Fibonacci program, which already exists as `day03_fibonacci.c`)
+- `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
+- `day05_palindrome.c`: check whether a phrase is a palindrome, ignoring spaces, capitals and punctuation, with two indexes moving towards each other and `<ctype.h>` (`day03_palindrome.c` does numbers)
+- `day04_caesar_cipher.c`: encode or decode a line of text by shifting letters along the alphabet, using `<ctype.h>` and `%` to wrap from Z to A (a puzzle, not real security)
+- `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it; replaces the planned Caesar cipher, which already exists as `day04_caesar_cipher.c`)
+- `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
+
+### Structs, menus and files
+
+- `day05_student_records.c`: store up to 10 students (name and mark) in an array of structs, then list them with the class average, using `fgets` for names with spaces (too-long names are cut, bad marks are asked again)
+- `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
 - `day05_notes.c`: save short notes to `notes.txt` with `fopen` in append mode and read them back, checking that the file opens (the file is created in the folder you run the program from)
+
+### Games
+
+- `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
+- `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws (replaces the planned guessing game, which already exists as `day03_guess_number.c`)
+- `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
