@@ -113,3 +113,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples; replaces the planned bank account, which already exists as `day04_bank_account.c`)
 - `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
+- `day05_notes.c`: save short notes to `notes.txt` with `fopen` in append mode and read them back, checking that the file opens (the file is created in the folder you run the program from)
