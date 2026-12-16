@@ -1147,6 +1147,11 @@ void run_game(void)
 
     /* 3) Show the settings, then get the screen ready. */
     print_summary(name, soup_percent, seed, generations, delay);
+    /* Ctrl+C only means "finish politely" during the animation. At a
+     * question it keeps its normal job of ending the program, and a
+     * Ctrl+C typed earlier can no longer stop the next run at once. */
+    stop_requested = 0;
+    signal(SIGINT, handle_ctrl_c);
     printf("\033[2J");             /* clear the whole screen once */
     printf("\033[?25l");           /* hide the blinking cursor    */
 
@@ -1198,6 +1203,8 @@ void run_game(void)
         }
     }
 
+    signal(SIGINT, SIG_DFL);       /* Ctrl+C ends the program again */
+
     /* 5) Say why we stopped, then show the results. */
     if (period > 0 && !stop_on_repeat) {
         printf("\n The world began repeating every %d generations at generation %d.\n",
@@ -1221,7 +1228,6 @@ int main(void)
 
     enable_colors();
     use_utf8();
-    signal(SIGINT, handle_ctrl_c);
 
     /* Play again until the player says no. Pressing Enter (or the
      * input ending) means no, so the program always ends.         */
