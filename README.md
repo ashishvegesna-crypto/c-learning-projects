@@ -45,6 +45,18 @@ Try [`example_world.txt`](game-of-life/example_world.txt): two gliders that cras
 
 If you see codes like `←[48;2;` instead of coloured squares on an old Windows console, set `USE_COLOR` to `0` at the top of `life.c`.
 
+### Testing the rules
+
+[`test_life.c`](game-of-life/test_life.c) checks the 3 rules on a block (never changes), a blinker (flips every generation), a glider (moves 1 down and 1 right every 4 generations), a lonely cell and a blinker across joined edges. It does not copy the game: it `#include`s `life.c` (renaming its `main`), so it tests the real `step()`.
+
+```
+cd game-of-life
+gcc -std=c17 -Wall -Wextra test_life.c -o test_life
+./test_life     # Windows PowerShell: .\test_life.exe
+```
+
+It ends with `12 checks, 0 failed.` when all is well.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/).
