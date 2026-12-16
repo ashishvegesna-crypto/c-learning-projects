@@ -109,3 +109,4 @@ Small daily C programs, one idea at a time, in [`practice`](practice/).
 - `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
 - `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
 - `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it; replaces the planned Caesar cipher, which already exists as `day04_caesar_cipher.c`)
+- `day05_palindrome.c`: check whether a phrase is a palindrome, ignoring spaces, capitals and punctuation, with two indexes moving towards each other and `<ctype.h>` (`day03_palindrome.c` does numbers)
