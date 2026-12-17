@@ -98,7 +98,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_armstrong_perfect.c`: check whether a number is an Armstrong number or a perfect number, and list both kinds up to it (up to 100000), using `%`, `/` and a loop instead of the maths library
 - `day04_roman_numerals.c`: convert 1 to 3999 to Roman numerals and back, using a table of values and a check that the numeral is written correctly
 - `day04_collatz.c`: the Collatz sequence (halve if even, triple plus one if odd) with its step count and highest value, and the longest sequence up to your number (up to 1000000), using `unsigned long long`
-- `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s` (replaces the planned Game of Life change, which already existed)
+- `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s`
 - `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
 - `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
 - `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
@@ -114,8 +114,8 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day03_discount.c`: final price after a discount and then tax
 - `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
 - `day03_simple_interest.c`: simple and compound interest with a year-by-year table
-- `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (replaces the planned interest comparison, which `day03_simple_interest.c` already does; the rates are only examples)
-- `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples; replaces the planned bank account, which already exists as `day04_bank_account.c`)
+- `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed
+- `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples)
 - `day04_bank_account.c`: a tiny bank account with a menu (balance, deposit, withdraw, last 5 transactions), a `struct` passed by pointer, and money kept in whole paise instead of `float`
 - `day05_expense_tracker.c`: add up to 20 expenses (a description and an amount like 12.50), list them and show the total, with money kept in whole paise instead of `float`
 - `day03_bmi.c`: calculate BMI from weight and height and show its category with an `if` / `else if` chain
@@ -128,9 +128,9 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_array_stats.c`: smallest, largest, sum, mean, median and mode of up to 20 numbers, sorting a copy of the list so the original order is kept
 - `day04_sort_marks.c`: sort up to 20 marks from highest to lowest with bubble sort, showing the list after every pass and stopping early when a pass makes no swaps
 - `day04_search.c`: linear search of up to 20 numbers that prints every position where the value is found and how many times it appears
-- `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step (replaces the planned loan EMI program, which already exists)
+- `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step
 - `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
-- `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops (replaces the planned matrix addition, which already exists as `day04_matrix_add.c`)
+- `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
 - `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
@@ -139,11 +139,11 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 
 ### Text and strings
 
-- `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it (replaces the planned Fibonacci program, which already exists as `day03_fibonacci.c`)
+- `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it
 - `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
 - `day05_palindrome.c`: check whether a phrase is a palindrome, ignoring spaces, capitals and punctuation, with two indexes moving towards each other and `<ctype.h>` (`day03_palindrome.c` does numbers)
 - `day04_caesar_cipher.c`: encode or decode a line of text by shifting letters along the alphabet, using `<ctype.h>` and `%` to wrap from Z to A (a puzzle, not real security)
-- `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it; replaces the planned Caesar cipher, which already exists as `day04_caesar_cipher.c`)
+- `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it)
 - `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
 - `day06_string_functions.c`: `strlen`, `strcpy`, `strcat` and `strcmp` written by hand with loops, and checked against `<string.h>`
 
@@ -158,5 +158,5 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 ### Games
 
 - `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
-- `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws (replaces the planned guessing game, which already exists as `day03_guess_number.c`)
+- `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws
 - `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
