@@ -139,6 +139,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_caesar_cipher.c`: encode or decode a line of text by shifting letters along the alphabet, using `<ctype.h>` and `%` to wrap from Z to A (a puzzle, not real security)
 - `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it; replaces the planned Caesar cipher, which already exists as `day04_caesar_cipher.c`)
 - `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
+- `day06_string_functions.c`: `strlen`, `strcpy`, `strcat` and `strcmp` written by hand with loops, and checked against `<string.h>`
 
 ### Structs, menus and files
 
