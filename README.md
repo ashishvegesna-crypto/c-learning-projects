@@ -101,6 +101,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
 - `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
 - `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
+- `day06_pointers.c`: swap two numbers through pointers, next to a version that fails because it only gets copies, and return a quotient and remainder from one function
 
 ### Money and everyday calculations
 
