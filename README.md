@@ -152,6 +152,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_student_records.c`: store up to 10 students (name and mark) in an array of structs, then list them with the class average, using `fgets` for names with spaces (too-long names are cut, bad marks are asked again)
 - `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
 - `day05_notes.c`: save short notes to `notes.txt` with `fopen` in append mode and read them back, checking that the file opens (the file is created in the folder you run the program from)
+- `day06_linked_list.c`: a linked list with add, remove and reverse, using a `struct` that points to the next one, and `malloc` and `free` for each node
 
 ### Games
 
