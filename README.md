@@ -80,6 +80,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 
 - `day01.c`: printing text with `printf`
 - `day02.c`: star triangle with nested `for` loops
+- `day06_patterns.c`: diamond, hollow square, Floyd's triangle and number pyramid with nested `for` loops and a `switch` menu
 
 ### Numbers and maths
 
