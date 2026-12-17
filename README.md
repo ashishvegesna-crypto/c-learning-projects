@@ -104,6 +104,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
 - `day06_pointers.c`: swap two numbers through pointers, next to a version that fails because it only gets copies, and return a quotient and remainder from one function
 - `day06_hanoi.c`: Tower of Hanoi for up to 10 disks with recursion, checking the number of moves against 2^n - 1
+- `day06_bits.c`: `&`, `|`, `^`, `~` shown in binary, and how to set, clear and flip one bit with a mask
 
 ### Money and everyday calculations
 
