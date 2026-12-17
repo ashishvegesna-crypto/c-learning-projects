@@ -135,6 +135,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
 - `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
 - `day06_dynamic_array.c`: a list that grows as you type, using `malloc`, `realloc` and `free`, with a check for `NULL`
+- `day06_queue.c`: a circular queue of 5 places built on an array, wrapping around with `%` (first in, first out, the opposite of `day05_stack.c`)
 
 ### Text and strings
 
