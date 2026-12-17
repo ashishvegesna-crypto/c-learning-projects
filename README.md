@@ -114,7 +114,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day03_discount.c`: final price after a discount and then tax
 - `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
 - `day03_simple_interest.c`: simple and compound interest with a year-by-year table
-- `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed
+- `day04_loan_emi.c`: monthly EMI of a loan and a year-by-year table of interest paid, loan repaid and amount still owed (the rates are only examples)
 - `day05_savings_goal.c`: how many months to reach a savings goal with a monthly amount and an optional yearly interest, with a month-by-month table and money kept in whole paise (the rates are only examples)
 - `day04_bank_account.c`: a tiny bank account with a menu (balance, deposit, withdraw, last 5 transactions), a `struct` passed by pointer, and money kept in whole paise instead of `float`
 - `day05_expense_tracker.c`: add up to 20 expenses (a description and an amount like 12.50), list them and show the total, with money kept in whole paise instead of `float`
