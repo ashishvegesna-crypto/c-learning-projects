@@ -3,5 +3,6 @@
 *.o
 *.out
 game-of-life/life
+game-of-life/test_life
 practice/*
 !practice/*.c
