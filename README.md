@@ -103,6 +103,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
 - `day03_temperature.c`: convert between Celsius and Fahrenheit, with a menu and functions
 - `day06_pointers.c`: swap two numbers through pointers, next to a version that fails because it only gets copies, and return a quotient and remainder from one function
+- `day06_hanoi.c`: Tower of Hanoi for up to 10 disks with recursion, checking the number of moves against 2^n - 1
 
 ### Money and everyday calculations
 
