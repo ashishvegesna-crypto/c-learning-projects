@@ -132,6 +132,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops (replaces the planned matrix addition, which already exists as `day04_matrix_add.c`)
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
+- `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
 
 ### Text and strings
 
