@@ -76,6 +76,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 - Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
 - Search for part of a title or an author's name, ignoring capitals (`c prog` finds The C Programming Language).
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
+- Remove a book after typing 1 to confirm (Enter means no). A borrowed book must be returned first. The other books keep their numbers, and a removed number is never given to a new book.
 - The books are saved in `library.txt` after every change and read back when the program starts, so nothing is lost when you quit (see below).
 
 ### Build and run
@@ -94,11 +95,12 @@ What it uses: an array of structs inside another struct, a pointer to the librar
 
 ```
 # Library: number|year|title|author|borrower (empty if on the shelf)
+next|5
 1|1978|The C Programming Language|Kernighan and Ritchie|
 2|1991|Let Us C|Yashavant Kanetkar|Asha
 ```
 
-You can edit it in a text editor. Lines starting with `#` and empty lines are ignored. A line with a missing field, a bad number or year, text that is too long, or a book number used twice is skipped, and the program says which line it was. New books get the number after the highest one in the file.
+You can edit it in a text editor. Lines starting with `#` and empty lines are ignored. A line with a missing field, a bad number or year, text that is too long, or a book number used twice is skipped, and the program says which line it was. The `next|5` line keeps the number for the next new book. If it is missing, new books get the number after the highest one in the file.
 
 ## Practice
 

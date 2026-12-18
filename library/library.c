@@ -3,7 +3,7 @@
  * Keeps up to 50 books in an array of structs. Each book gets a number
  * that never changes, so it can be found again later, for example to
  * borrow it or return it. Books can also be found by part of the title
- * or the author's name.
+ * or the author's name, and removed (the other books keep their numbers).
  *
  * The books are saved in library.txt (in the folder you run the program
  * from) after every change, and read back the next time it starts.
@@ -16,7 +16,7 @@
 #include <ctype.h>    /* isspace, tolower */
 #include <stdio.h>
 #include <stdlib.h>   /* exit */
-#include <string.h>   /* strchr, strcspn, strlen, memmove */
+#include <string.h>   /* strchr, strcspn, strlen, strcmp, strncmp, memmove */
 
 #define MAX_BOOKS 50
 #define TITLE_SIZE 60
@@ -255,6 +255,7 @@ int save_library(const Library *lib)
         return 0;
     }
     fprintf(file, "# Library: number|year|title|author|borrower (empty if on the shelf)\n");
+    fprintf(file, "next|%d\n", lib->next_number);   /* so a removed number is not given again */
     for (int i = 0; i < lib->count; i++) {
         const Book *b = &lib->books[i];
         fprintf(file, "%d|%d|%s|%s|%s\n", b->number, b->year, b->title, b->author, b->borrower);
@@ -351,6 +352,18 @@ int load_library(Library *lib)
         if (line[0] == '#' || line[0] == '\0') {
             continue;                           /* a comment or an empty line */
         }
+        if (strncmp(line, "next|", 5) == 0) {
+            int next;
+            char extra;
+            if (sscanf(line + 5, "%d %c", &next, &extra) == 1 && next >= 1 && next <= 10000) {
+                if (next > lib->next_number) {
+                    lib->next_number = next;
+                }
+            } else {
+                printf("  Line %d of %s has a bad next number: skipped.\n", line_number, FILE_NAME);
+            }
+            continue;
+        }
         if (lib->count == MAX_BOOKS) {
             printf("  %s has more than %d books: the rest are skipped.\n", FILE_NAME, MAX_BOOKS);
             break;
@@ -378,10 +391,44 @@ int load_library(Library *lib)
     return 1;
 }
 
+/* Take a book out of the array. The books after it move up one place,
+ * so the array has no gap, but every book keeps its own number. */
+void remove_book(Library *lib)
+{
+    Book *b = ask_book(lib, "Number of the book to remove: ");
+    if (b == NULL) {
+        return;
+    }
+    if (b->borrower[0] != '\0') {
+        printf("  \"%s\" is borrowed by %s. Return it first.\n", b->title, b->borrower);
+        return;
+    }
+
+    char answer[20];
+    printf("  Remove \"%s\" by %s?\n", b->title, b->author);
+    read_line("  Type 1 to remove it (Enter means no): ", answer, sizeof answer);
+    trim(answer);
+    if (strcmp(answer, "1") != 0) {
+        printf("  Not removed.\n");
+        return;
+    }
+
+    printf("  Removed \"%s\".\n", b->title);
+    int index = (int)(b - lib->books);     /* pointer minus array start = index */
+    for (int i = index; i < lib->count - 1; i++) {
+        lib->books[i] = lib->books[i + 1];
+    }
+    lib->count--;
+}
+
 void add_from_keyboard(Library *lib)
 {
     if (lib->count == MAX_BOOKS) {
         printf("  The library is full (%d books).\n", MAX_BOOKS);
+        return;
+    }
+    if (lib->next_number > 9999) {
+        printf("  All book numbers up to 9999 have been used.\n");
         return;
     }
     char title[TITLE_SIZE];
@@ -412,8 +459,9 @@ int main(void)
     }
 
     while (1) {
-        printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n6. Quit\n");
-        int choice = ask_whole("Choose 1 to 6: ", 1, 6);
+        printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n"
+               "6. Remove a book\n7. Quit\n");
+        int choice = ask_whole("Choose 1 to 7: ", 1, 7);
 
         if (choice == 1) {
             list_books(&lib);
@@ -427,6 +475,9 @@ int main(void)
             save_and_tell(&lib);
         } else if (choice == 5) {
             return_book(&lib);
+            save_and_tell(&lib);
+        } else if (choice == 6) {
+            remove_book(&lib);
             save_and_tell(&lib);
         } else {
             printf("Goodbye!\n");
