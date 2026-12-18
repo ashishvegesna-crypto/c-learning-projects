@@ -74,6 +74,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 
 - List the books in a table with their number, title, author and year.
 - Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
+- Search for part of a title or an author's name, ignoring capitals (`c prog` finds The C Programming Language).
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
 - The books are saved in `library.txt` after every change and read back when the program starts, so nothing is lost when you quit (see below).
 
@@ -85,7 +86,7 @@ gcc -std=c17 -Wall -Wextra library.c -o library
 ./library       # Windows PowerShell: .\library.exe
 ```
 
-What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, `memmove` to remove spaces, and `fprintf` / `fgets` to write and read a text file.
+What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, `memmove` to remove spaces, a search that compares letters with `tolower`, and `fprintf` / `fgets` to write and read a text file.
 
 ### The library file
 

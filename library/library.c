@@ -2,7 +2,8 @@
  *
  * Keeps up to 50 books in an array of structs. Each book gets a number
  * that never changes, so it can be found again later, for example to
- * borrow it or return it.
+ * borrow it or return it. Books can also be found by part of the title
+ * or the author's name.
  *
  * The books are saved in library.txt (in the folder you run the program
  * from) after every change, and read back the next time it starts.
@@ -12,7 +13,7 @@
  *     ./library          (Windows PowerShell: .\library.exe)
  */
 
-#include <ctype.h>    /* isspace */
+#include <ctype.h>    /* isspace, tolower */
 #include <stdio.h>
 #include <stdlib.h>   /* exit */
 #include <string.h>   /* strchr, strcspn, strlen, memmove */
@@ -119,6 +120,23 @@ int add_book(Library *lib, const char *title, const char *author, int year)
     return 1;
 }
 
+void print_heading(void)
+{
+    printf("  %-4s %-34s %-22s %-5s %s\n", "No.", "Title", "Author", "Year", "Status");
+}
+
+/* One book as a line of the table. */
+void print_row(const Book *b)
+{
+    /* %.34s prints at most 34 characters, so the columns stay in line */
+    printf("  %-4d %-34.34s %-22.22s %-5d ", b->number, b->title, b->author, b->year);
+    if (b->borrower[0] == '\0') {
+        printf("on the shelf\n");
+    } else {
+        printf("borrowed by %s\n", b->borrower);
+    }
+}
+
 void list_books(const Library *lib)
 {
     if (lib->count == 0) {
@@ -126,19 +144,55 @@ void list_books(const Library *lib)
         return;
     }
     int out = 0;
-    printf("  %-4s %-34s %-22s %-5s %s\n", "No.", "Title", "Author", "Year", "Status");
+    print_heading();
     for (int i = 0; i < lib->count; i++) {
-        const Book *b = &lib->books[i];
-        /* %.34s prints at most 34 characters, so the columns stay in line */
-        printf("  %-4d %-34.34s %-22.22s %-5d ", b->number, b->title, b->author, b->year);
-        if (b->borrower[0] == '\0') {
-            printf("on the shelf\n");
-        } else {
-            printf("borrowed by %s\n", b->borrower);
+        print_row(&lib->books[i]);
+        if (lib->books[i].borrower[0] != '\0') {
             out++;
         }
     }
     printf("  %d book%s, %d borrowed.\n", lib->count, lib->count == 1 ? "" : "s", out);
+}
+
+/* Returns 1 if word appears anywhere in text, ignoring capitals,
+ * so "c prog" is found in "The C Programming Language". */
+int contains_ignore_case(const char *text, const char *word)
+{
+    int word_length = (int)strlen(word);
+    for (int start = 0; text[start] != '\0'; start++) {
+        int i = 0;
+        while (i < word_length && text[start + i] != '\0'
+               && tolower((unsigned char)text[start + i]) == tolower((unsigned char)word[i])) {
+            i++;
+        }
+        if (i == word_length) {
+            return 1;              /* every letter of word matched */
+        }
+    }
+    return 0;
+}
+
+void search_books(const Library *lib)
+{
+    char word[TITLE_SIZE];
+    ask_text("Part of the title or author: ", word, sizeof word);
+
+    int found = 0;
+    for (int i = 0; i < lib->count; i++) {
+        const Book *b = &lib->books[i];
+        if (contains_ignore_case(b->title, word) || contains_ignore_case(b->author, word)) {
+            if (found == 0) {
+                print_heading();
+            }
+            print_row(b);
+            found++;
+        }
+    }
+    if (found == 0) {
+        printf("  No book matches \"%s\".\n", word);
+    } else {
+        printf("  %d book%s found.\n", found, found == 1 ? "" : "s");
+    }
 }
 
 /* Find a book by its number. Returns NULL if there is no such book. */
@@ -358,8 +412,8 @@ int main(void)
     }
 
     while (1) {
-        printf("\n1. List books\n2. Add a book\n3. Borrow a book\n4. Return a book\n5. Quit\n");
-        int choice = ask_whole("Choose 1 to 5: ", 1, 5);
+        printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n6. Quit\n");
+        int choice = ask_whole("Choose 1 to 6: ", 1, 6);
 
         if (choice == 1) {
             list_books(&lib);
@@ -367,9 +421,11 @@ int main(void)
             add_from_keyboard(&lib);
             save_and_tell(&lib);
         } else if (choice == 3) {
+            search_books(&lib);
+        } else if (choice == 4) {
             borrow_book(&lib);
             save_and_tell(&lib);
-        } else if (choice == 4) {
+        } else if (choice == 5) {
             return_book(&lib);
             save_and_tell(&lib);
         } else {
