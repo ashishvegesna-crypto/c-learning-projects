@@ -1,7 +1,8 @@
 /* Library: a small book list in the terminal
  *
  * Keeps up to 50 books in an array of structs. Each book gets a number
- * that never changes, so it can be found again later.
+ * that never changes, so it can be found again later, for example to
+ * borrow it or return it.
  *
  * Build and run:
  *     gcc -std=c17 -Wall -Wextra library.c -o library
@@ -16,12 +17,14 @@
 #define MAX_BOOKS 50
 #define TITLE_SIZE 60
 #define AUTHOR_SIZE 40
+#define NAME_SIZE 30
 
 typedef struct {
     int number;                    /* given once and never reused */
     char title[TITLE_SIZE];
     char author[AUTHOR_SIZE];
     int year;
+    char borrower[NAME_SIZE];      /* empty when the book is on the shelf */
 } Book;
 
 typedef struct {
@@ -102,6 +105,7 @@ int add_book(Library *lib, const char *title, const char *author, int year)
     snprintf(b->title, sizeof b->title, "%s", title);       /* copies and cuts if too long */
     snprintf(b->author, sizeof b->author, "%s", author);
     b->year = year;
+    b->borrower[0] = '\0';         /* a new book starts on the shelf */
     lib->count++;
     return 1;
 }
@@ -112,13 +116,70 @@ void list_books(const Library *lib)
         printf("  The library is empty.\n");
         return;
     }
-    printf("  %-4s %-34s %-22s %s\n", "No.", "Title", "Author", "Year");
+    int out = 0;
+    printf("  %-4s %-34s %-22s %-5s %s\n", "No.", "Title", "Author", "Year", "Status");
     for (int i = 0; i < lib->count; i++) {
         const Book *b = &lib->books[i];
         /* %.34s prints at most 34 characters, so the columns stay in line */
-        printf("  %-4d %-34.34s %-22.22s %d\n", b->number, b->title, b->author, b->year);
+        printf("  %-4d %-34.34s %-22.22s %-5d ", b->number, b->title, b->author, b->year);
+        if (b->borrower[0] == '\0') {
+            printf("on the shelf\n");
+        } else {
+            printf("borrowed by %s\n", b->borrower);
+            out++;
+        }
     }
-    printf("  %d book%s.\n", lib->count, lib->count == 1 ? "" : "s");
+    printf("  %d book%s, %d borrowed.\n", lib->count, lib->count == 1 ? "" : "s", out);
+}
+
+/* Find a book by its number. Returns NULL if there is no such book. */
+Book *find_book(Library *lib, int number)
+{
+    for (int i = 0; i < lib->count; i++) {
+        if (lib->books[i].number == number) {
+            return &lib->books[i];
+        }
+    }
+    return NULL;
+}
+
+/* Ask for a book number and return that book, or NULL if it does not exist. */
+Book *ask_book(Library *lib, const char *question)
+{
+    int number = ask_whole(question, 1, 9999);
+    Book *b = find_book(lib, number);
+    if (b == NULL) {
+        printf("  There is no book %d. Choose 1 to see the list.\n", number);
+    }
+    return b;
+}
+
+void borrow_book(Library *lib)
+{
+    Book *b = ask_book(lib, "Number of the book to borrow: ");
+    if (b == NULL) {
+        return;
+    }
+    if (b->borrower[0] != '\0') {
+        printf("  \"%s\" is already borrowed by %s.\n", b->title, b->borrower);
+        return;
+    }
+    ask_text("Your name: ", b->borrower, sizeof b->borrower);
+    printf("  %s has borrowed \"%s\".\n", b->borrower, b->title);
+}
+
+void return_book(Library *lib)
+{
+    Book *b = ask_book(lib, "Number of the book to return: ");
+    if (b == NULL) {
+        return;
+    }
+    if (b->borrower[0] == '\0') {
+        printf("  \"%s\" is already on the shelf.\n", b->title);
+        return;
+    }
+    printf("  Thank you, %s. \"%s\" is back on the shelf.\n", b->borrower, b->title);
+    b->borrower[0] = '\0';
 }
 
 void add_from_keyboard(Library *lib)
@@ -149,13 +210,17 @@ int main(void)
 
     printf("Library\n");
     while (1) {
-        printf("\n1. List books\n2. Add a book\n3. Quit\n");
-        int choice = ask_whole("Choose 1 to 3: ", 1, 3);
+        printf("\n1. List books\n2. Add a book\n3. Borrow a book\n4. Return a book\n5. Quit\n");
+        int choice = ask_whole("Choose 1 to 5: ", 1, 5);
 
         if (choice == 1) {
             list_books(&lib);
         } else if (choice == 2) {
             add_from_keyboard(&lib);
+        } else if (choice == 3) {
+            borrow_book(&lib);
+        } else if (choice == 4) {
+            return_book(&lib);
         } else {
             printf("Goodbye!\n");
             return 0;

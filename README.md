@@ -68,12 +68,13 @@ It ends with `12 checks, 0 failed.` when all is well.
 
 ## Library
 
-A small library in the terminal, in [`library/library.c`](library/library.c). It starts with a few books, and each book gets a number that never changes.
+A small library in the terminal, in [`library/library.c`](library/library.c). It starts with a few books, and each book gets a number that never changes, so you can borrow and return it by that number.
 
 ### Features
 
 - List the books in a table with their number, title, author and year.
 - Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
+- Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
 
 ### Build and run
 
