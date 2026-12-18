@@ -77,6 +77,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 - Search for part of a title or an author's name, ignoring capitals (`c prog` finds The C Programming Language).
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
 - One reader can have up to 3 books at once (names are matched ignoring capitals, so `asha` and `Asha` are the same reader). Choice 7 shows the books a reader has.
+- Edit a book (choice 8) to fix its title, author or year. The old value is shown, and Enter keeps it.
 - Remove a book after typing 1 to confirm (Enter means no). A borrowed book must be returned first. The other books keep their numbers, and a removed number is never given to a new book.
 - The books are saved in `library.txt` after every change and read back when the program starts, so nothing is lost when you quit (see below).
 

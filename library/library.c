@@ -4,7 +4,8 @@
  * that never changes, so it can be found again later, for example to
  * borrow it or return it. One reader can have up to 3 books at once.
  * Books can also be found by part of the title or the author's name, and
- * removed (the other books keep their numbers).
+ * removed (the other books keep their numbers). A typing mistake in a
+ * title, author or year can be fixed by editing the book.
  * The list can be shown in order of number, title, author or year.
  *
  * The books are saved in library.txt (in the folder you run the program
@@ -544,6 +545,73 @@ void remove_book(Library *lib)
     lib->count--;
 }
 
+/* Ask for new text, showing the old one. Enter keeps the old text.
+ * Returns 1 if the text was changed. */
+int ask_change(const char *label, char *text, int size)
+{
+    char question[120];
+    char answer[TITLE_SIZE];
+    snprintf(question, sizeof question, "%s [%s] (Enter keeps it): ", label, text);
+    while (1) {
+        read_line(question, answer, sizeof answer);
+        trim(answer);
+        if (answer[0] == '\0') {
+            return 0;
+        }
+        if (strchr(answer, '|') == NULL) {
+            break;
+        }
+        printf("  Please do not use the | sign.\n");
+    }
+    if (strcmp(answer, text) == 0) {
+        return 0;
+    }
+    snprintf(text, size, "%s", answer);
+    return 1;
+}
+
+/* Fix the title, author or year of a book. Its number stays the same. */
+void edit_book(Library *lib)
+{
+    Book *b = ask_book(lib, "Number of the book to edit: ");
+    if (b == NULL) {
+        return;
+    }
+
+    int changes = 0;
+    changes += ask_change("Title", b->title, sizeof b->title);
+    changes += ask_change("Author", b->author, sizeof b->author);
+
+    char question[60];
+    char answer[20];
+    snprintf(question, sizeof question, "Year [%d] (Enter keeps it): ", b->year);
+    while (1) {
+        read_line(question, answer, sizeof answer);
+        trim(answer);
+        if (answer[0] == '\0') {
+            break;
+        }
+        int year;
+        char extra;
+        if (sscanf(answer, "%d %c", &year, &extra) == 1 && year >= 1450 && year <= 2100) {
+            if (year != b->year) {
+                b->year = year;
+                changes++;
+            }
+            break;
+        }
+        printf("  Please type a year from 1450 to 2100, or press Enter.\n");
+    }
+
+    if (changes == 0) {
+        printf("  Nothing changed.\n");
+        return;
+    }
+    printf("  Book %d is now:\n", b->number);
+    print_heading();
+    print_row(b);
+}
+
 void add_from_keyboard(Library *lib)
 {
     if (lib->count == MAX_BOOKS) {
@@ -583,8 +651,8 @@ int main(void)
 
     while (1) {
         printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n"
-               "6. Remove a book\n7. Books a reader has\n8. Quit\n");
-        int choice = ask_whole("Choose 1 to 8: ", 1, 8);
+               "6. Remove a book\n7. Books a reader has\n8. Edit a book\n9. Quit\n");
+        int choice = ask_whole("Choose 1 to 9: ", 1, 9);
 
         if (choice == 1) {
             list_books(&lib);
@@ -604,6 +672,9 @@ int main(void)
             save_and_tell(&lib);
         } else if (choice == 7) {
             reader_books(&lib);
+        } else if (choice == 8) {
+            edit_book(&lib);
+            save_and_tell(&lib);
         } else {
             printf("Goodbye!\n");
             return 0;
