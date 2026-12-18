@@ -6,5 +6,7 @@ game-of-life/life
 game-of-life/test_life
 library/library
 library/library.txt
+library/test_library
+library/test_library.txt
 practice/*
 !practice/*.c

@@ -26,7 +26,9 @@
 #define AUTHOR_SIZE 40
 #define NAME_SIZE 30
 #define MAX_LOANS 3                /* books one reader can have at once */
+#ifndef FILE_NAME                  /* test_library.c uses its own file */
 #define FILE_NAME "library.txt"
+#endif
 #define LINE_SIZE 200              /* longer than any valid line in the file */
 
 typedef struct {
@@ -517,6 +519,16 @@ int load_library(Library *lib)
 
 /* Take a book out of the array. The books after it move up one place,
  * so the array has no gap, but every book keeps its own number. */
+void delete_book(Library *lib, Book *b)
+{
+    int index = (int)(b - lib->books);     /* pointer minus array start = index */
+    for (int i = index; i < lib->count - 1; i++) {
+        lib->books[i] = lib->books[i + 1];
+    }
+    lib->count--;
+}
+
+/* Ask which book to remove, check it is on the shelf and confirm. */
 void remove_book(Library *lib)
 {
     Book *b = ask_book(lib, "Number of the book to remove: ");
@@ -538,11 +550,7 @@ void remove_book(Library *lib)
     }
 
     printf("  Removed \"%s\".\n", b->title);
-    int index = (int)(b - lib->books);     /* pointer minus array start = index */
-    for (int i = index; i < lib->count - 1; i++) {
-        lib->books[i] = lib->books[i + 1];
-    }
-    lib->count--;
+    delete_book(lib, b);
 }
 
 /* Ask for new text, showing the old one. Enter keeps the old text.

@@ -104,6 +104,18 @@ next|5
 
 You can edit it in a text editor. Lines starting with `#` and empty lines are ignored. A line with a missing field, a bad number or year, text that is too long, or a book number used twice is skipped, and the program says which line it was. The `next|5` line keeps the number for the next new book. If it is missing, new books get the number after the highest one in the file.
 
+### Testing
+
+[`test_library.c`](library/test_library.c) checks the parts that do not need the keyboard: trimming and comparing text, the search, book numbers (a removed number is never given again, and a full library refuses a book), the 3-book limit per reader, sorting by number, title and year, reading a line of the file (good lines and 6 kinds of bad ones), and saving and loading, including a file with Windows line ends. Like `test_life.c`, it `#include`s `library.c`, and it uses its own file `test_library.txt`, so your `library.txt` is never changed.
+
+```
+cd library
+gcc -std=c17 -Wall -Wextra test_library.c -o test_library
+./test_library  # Windows PowerShell: .\test_library.exe
+```
+
+It ends with `46 checks, 0 failed.` when all is well.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
