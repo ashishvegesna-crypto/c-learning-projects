@@ -204,3 +204,4 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day03_guess_number.c`: guess a secret number from 1 to 100 in 7 tries, using `rand` and `srand`
 - `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws
 - `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
+- `day07_hangman.c`: guess a secret word about computers one letter at a time before the drawing is finished (6 wrong guesses), using an array of strings, an array of 26 flags indexed by `letter - 'a'`, and a score across games
