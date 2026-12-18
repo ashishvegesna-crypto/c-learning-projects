@@ -155,6 +155,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
 - `day05_notes.c`: save short notes to `notes.txt` with `fopen` in append mode and read them back, checking that the file opens (the file is created in the folder you run the program from)
 - `day06_linked_list.c`: a linked list with add, remove and reverse, using a `struct` that points to the next one, and `malloc` and `free` for each node
+- `day07_shapes.c`: circles, rectangles and squares with their area and perimeter, using an `enum` for the kind of shape and a `union` for its sizes, and `sizeof` to show that a union only takes the room of its biggest member
 - `day06_file_count.c`: count the lines, words and characters in a text file and find its longest line, reading with `fgetc` until `EOF`
 - `day07_command_line.c`: take numbers when the program starts (`./day07_command_line 12 7 -3 40`) through `argc` and `argv`, check each one with `strtol`, and print the count, sum, smallest, largest and average
 
