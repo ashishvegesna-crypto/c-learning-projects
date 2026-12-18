@@ -66,6 +66,25 @@ gcc -std=c17 -Wall -Wextra test_life.c -o test_life
 
 It ends with `12 checks, 0 failed.` when all is well.
 
+## Library
+
+A small library in the terminal, in [`library/library.c`](library/library.c). It starts with a few books, and each book gets a number that never changes.
+
+### Features
+
+- List the books in a table with their number, title, author and year.
+- Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
+
+### Build and run
+
+```
+cd library
+gcc -std=c17 -Wall -Wextra library.c -o library
+./library       # Windows PowerShell: .\library.exe
+```
+
+What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, and `memmove` to remove spaces.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
