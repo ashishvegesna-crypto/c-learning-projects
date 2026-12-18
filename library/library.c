@@ -2,8 +2,9 @@
  *
  * Keeps up to 50 books in an array of structs. Each book gets a number
  * that never changes, so it can be found again later, for example to
- * borrow it or return it. Books can also be found by part of the title
- * or the author's name, and removed (the other books keep their numbers).
+ * borrow it or return it. One reader can have up to 3 books at once.
+ * Books can also be found by part of the title or the author's name, and
+ * removed (the other books keep their numbers).
  * The list can be shown in order of number, title, author or year.
  *
  * The books are saved in library.txt (in the folder you run the program
@@ -23,6 +24,7 @@
 #define TITLE_SIZE 60
 #define AUTHOR_SIZE 40
 #define NAME_SIZE 30
+#define MAX_LOANS 3                /* books one reader can have at once */
 #define FILE_NAME "library.txt"
 #define LINE_SIZE 200              /* longer than any valid line in the file */
 
@@ -292,6 +294,20 @@ Book *ask_book(Library *lib, const char *question)
     return b;
 }
 
+/* How many books this reader has now. Capitals are ignored, so
+ * "asha" and "Asha" are the same reader. */
+int count_loans(const Library *lib, const char *name)
+{
+    int loans = 0;
+    for (int i = 0; i < lib->count; i++) {
+        if (lib->books[i].borrower[0] != '\0'
+            && compare_ignore_case(lib->books[i].borrower, name) == 0) {
+            loans++;
+        }
+    }
+    return loans;
+}
+
 void borrow_book(Library *lib)
 {
     Book *b = ask_book(lib, "Number of the book to borrow: ");
@@ -302,8 +318,40 @@ void borrow_book(Library *lib)
         printf("  \"%s\" is already borrowed by %s.\n", b->title, b->borrower);
         return;
     }
-    ask_text("Your name: ", b->borrower, sizeof b->borrower);
-    printf("  %s has borrowed \"%s\".\n", b->borrower, b->title);
+    char name[NAME_SIZE];
+    ask_text("Your name: ", name, sizeof name);
+    int has = count_loans(lib, name);
+    if (has >= MAX_LOANS) {
+        printf("  %s already has %d books, the most one reader can borrow.\n", name, has);
+        printf("  Please return one first (choose 5).\n");
+        return;
+    }
+    snprintf(b->borrower, sizeof b->borrower, "%s", name);
+    printf("  %s has borrowed \"%s\" (%d of %d).\n", b->borrower, b->title, has + 1, MAX_LOANS);
+}
+
+/* Show the books one reader has borrowed. */
+void reader_books(const Library *lib)
+{
+    char name[NAME_SIZE];
+    ask_text("Reader's name: ", name, sizeof name);
+
+    int found = 0;
+    for (int i = 0; i < lib->count; i++) {
+        const Book *b = &lib->books[i];
+        if (b->borrower[0] != '\0' && compare_ignore_case(b->borrower, name) == 0) {
+            if (found == 0) {
+                print_heading();
+            }
+            print_row(b);
+            found++;
+        }
+    }
+    if (found == 0) {
+        printf("  %s has no books from the library.\n", name);
+    } else {
+        printf("  %s has %d of the %d books one reader can borrow.\n", name, found, MAX_LOANS);
+    }
 }
 
 void return_book(Library *lib)
@@ -535,8 +583,8 @@ int main(void)
 
     while (1) {
         printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n"
-               "6. Remove a book\n7. Quit\n");
-        int choice = ask_whole("Choose 1 to 7: ", 1, 7);
+               "6. Remove a book\n7. Books a reader has\n8. Quit\n");
+        int choice = ask_whole("Choose 1 to 8: ", 1, 8);
 
         if (choice == 1) {
             list_books(&lib);
@@ -554,6 +602,8 @@ int main(void)
         } else if (choice == 6) {
             remove_book(&lib);
             save_and_tell(&lib);
+        } else if (choice == 7) {
+            reader_books(&lib);
         } else {
             printf("Goodbye!\n");
             return 0;
