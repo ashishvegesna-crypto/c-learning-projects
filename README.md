@@ -193,6 +193,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day06_linked_list.c`: a linked list with add, remove and reverse, using a `struct` that points to the next one, and `malloc` and `free` for each node
 - `day07_shapes.c`: circles, rectangles and squares with their area and perimeter, using an `enum` for the kind of shape and a `union` for its sizes, and `sizeof` to show that a union only takes the room of its biggest member
 - `day06_file_count.c`: count the lines, words and characters in a text file and find its longest line, reading with `fgetc` until `EOF`
+- `day07_binary_file.c`: save student records (roll number, name, marks) in the binary file `students.dat` with `fwrite`, list them with `fread`, and change one record's marks in place by jumping to it with `fseek`
 - `day07_command_line.c`: take numbers when the program starts (`./day07_command_line 12 7 -3 40`) through `argc` and `argv`, check each one with `strtol`, and print the count, sum, smallest, largest and average
 
 ### Games
