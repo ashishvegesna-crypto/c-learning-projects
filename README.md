@@ -72,7 +72,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 
 ### Features
 
-- List the books in a table with their number, title, author and year.
+- List the books in a table with their number, title, author and year, in order of number, title, author or year (capitals are ignored, and Enter means by number).
 - Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
 - Search for part of a title or an author's name, ignoring capitals (`c prog` finds The C Programming Language).
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
@@ -87,7 +87,7 @@ gcc -std=c17 -Wall -Wextra library.c -o library
 ./library       # Windows PowerShell: .\library.exe
 ```
 
-What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, `memmove` to remove spaces, a search that compares letters with `tolower`, and `fprintf` / `fgets` to write and read a text file.
+What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `qsort` on an array of pointers to the books (so the books themselves never move) with the compare function chosen through a function pointer, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, `memmove` to remove spaces, a search that compares letters with `tolower`, and `fprintf` / `fgets` to write and read a text file.
 
 ### The library file
 

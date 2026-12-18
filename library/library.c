@@ -4,6 +4,7 @@
  * that never changes, so it can be found again later, for example to
  * borrow it or return it. Books can also be found by part of the title
  * or the author's name, and removed (the other books keep their numbers).
+ * The list can be shown in order of number, title, author or year.
  *
  * The books are saved in library.txt (in the folder you run the program
  * from) after every change, and read back the next time it starts.
@@ -15,7 +16,7 @@
 
 #include <ctype.h>    /* isspace, tolower */
 #include <stdio.h>
-#include <stdlib.h>   /* exit */
+#include <stdlib.h>   /* exit, qsort */
 #include <string.h>   /* strchr, strcspn, strlen, strcmp, strncmp, memmove */
 
 #define MAX_BOOKS 50
@@ -137,17 +138,91 @@ void print_row(const Book *b)
     }
 }
 
+/* Compare two texts like strcmp, but ignoring capitals,
+ * so "let us C" and "Let Us C" are equal. */
+int compare_ignore_case(const char *a, const char *b)
+{
+    while (*a != '\0' && tolower((unsigned char)*a) == tolower((unsigned char)*b)) {
+        a++;
+        b++;
+    }
+    return tolower((unsigned char)*a) - tolower((unsigned char)*b);
+}
+
+/* qsort compare functions. qsort sorts an array of Book pointers, so each
+ * argument points to a pointer: first get the Book * out of it. Books that
+ * are equal stay in the order of their numbers. */
+int by_number(const void *x, const void *y)
+{
+    const Book *a = *(const Book *const *)x;
+    const Book *b = *(const Book *const *)y;
+    return a->number - b->number;
+}
+
+int by_title(const void *x, const void *y)
+{
+    const Book *a = *(const Book *const *)x;
+    const Book *b = *(const Book *const *)y;
+    int result = compare_ignore_case(a->title, b->title);
+    return result != 0 ? result : a->number - b->number;
+}
+
+int by_author(const void *x, const void *y)
+{
+    const Book *a = *(const Book *const *)x;
+    const Book *b = *(const Book *const *)y;
+    int result = compare_ignore_case(a->author, b->author);
+    return result != 0 ? result : a->number - b->number;
+}
+
+int by_year(const void *x, const void *y)
+{
+    const Book *a = *(const Book *const *)x;
+    const Book *b = *(const Book *const *)y;
+    return a->year != b->year ? a->year - b->year : a->number - b->number;
+}
+
+/* List the books in the order the user picks. The books themselves are
+ * not moved: an array of pointers to them is sorted instead. */
 void list_books(const Library *lib)
 {
     if (lib->count == 0) {
         printf("  The library is empty.\n");
         return;
     }
+
+    char answer[20];
+    int (*compare)(const void *, const void *) = by_number;   /* a pointer to a function */
+    while (1) {
+        read_line("Order by 1. number, 2. title, 3. author or 4. year (Enter means number): ",
+                  answer, sizeof answer);
+        trim(answer);
+        if (answer[0] == '\0' || strcmp(answer, "1") == 0) {
+            break;
+        } else if (strcmp(answer, "2") == 0) {
+            compare = by_title;
+            break;
+        } else if (strcmp(answer, "3") == 0) {
+            compare = by_author;
+            break;
+        } else if (strcmp(answer, "4") == 0) {
+            compare = by_year;
+            break;
+        }
+        printf("  Please type 1 to 4, or press Enter.\n");
+    }
+
+    const Book *order[MAX_BOOKS];
+    for (int i = 0; i < lib->count; i++) {
+        order[i] = &lib->books[i];
+    }
+    qsort(order, lib->count, sizeof order[0], compare);
+
     int out = 0;
     print_heading();
     for (int i = 0; i < lib->count; i++) {
-        print_row(&lib->books[i]);
-        if (lib->books[i].borrower[0] != '\0') {
+        print_row(order[i]);
+        if (order[i]->borrower[0] != '\0') {
             out++;
         }
     }
