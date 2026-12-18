@@ -133,6 +133,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
+- `day07_function_pointers.c`: sort the same list in five orders (smallest first, largest first, closest to zero, even numbers first, by last digit) with `qsort`, picking the compare function from a table of function pointers
 - `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
 - `day06_dynamic_array.c`: a list that grows as you type, using `malloc`, `realloc` and `free`, with a check for `NULL`
 - `day06_queue.c`: a circular queue of 5 places built on an array, wrapping around with `%` (first in, first out, the opposite of `day05_stack.c`)
