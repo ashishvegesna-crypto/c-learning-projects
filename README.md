@@ -75,6 +75,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 - List the books in a table with their number, title, author and year.
 - Add a book (up to 50). Spaces around the title and author are removed, and an empty answer is asked again.
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
+- The books are saved in `library.txt` after every change and read back when the program starts, so nothing is lost when you quit (see below).
 
 ### Build and run
 
@@ -84,7 +85,19 @@ gcc -std=c17 -Wall -Wextra library.c -o library
 ./library       # Windows PowerShell: .\library.exe
 ```
 
-What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, and `memmove` to remove spaces.
+What it uses: an array of structs inside another struct, a pointer to the library passed to each function, `snprintf` to copy text safely, `%-34.34s` to keep the table columns in line, `memmove` to remove spaces, and `fprintf` / `fgets` to write and read a text file.
+
+### The library file
+
+`library.txt` is made in the folder you run the program from. The first time there is no file, so the program starts with 4 books and saves them. Each book is one line, with the fields split by `|` (so `|` cannot be typed in a title or name):
+
+```
+# Library: number|year|title|author|borrower (empty if on the shelf)
+1|1978|The C Programming Language|Kernighan and Ritchie|
+2|1991|Let Us C|Yashavant Kanetkar|Asha
+```
+
+You can edit it in a text editor. Lines starting with `#` and empty lines are ignored. A line with a missing field, a bad number or year, text that is too long, or a book number used twice is skipped, and the program says which line it was. New books get the number after the highest one in the file.
 
 ## Practice
 

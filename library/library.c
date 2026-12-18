@@ -4,6 +4,9 @@
  * that never changes, so it can be found again later, for example to
  * borrow it or return it.
  *
+ * The books are saved in library.txt (in the folder you run the program
+ * from) after every change, and read back the next time it starts.
+ *
  * Build and run:
  *     gcc -std=c17 -Wall -Wextra library.c -o library
  *     ./library          (Windows PowerShell: .\library.exe)
@@ -18,6 +21,8 @@
 #define TITLE_SIZE 60
 #define AUTHOR_SIZE 40
 #define NAME_SIZE 30
+#define FILE_NAME "library.txt"
+#define LINE_SIZE 200              /* longer than any valid line in the file */
 
 typedef struct {
     int number;                    /* given once and never reused */
@@ -81,16 +86,20 @@ void trim(char *text)
     text[end - start] = '\0';
 }
 
-/* Ask for text that is not empty. Long text is cut to fit. */
+/* Ask for text that is not empty. Long text is cut to fit.
+ * The | sign is not allowed because the file uses it between fields. */
 void ask_text(const char *question, char *text, int size)
 {
     while (1) {
         read_line(question, text, size);
         trim(text);
-        if (text[0] != '\0') {
+        if (text[0] == '\0') {
+            printf("  Please type something.\n");
+        } else if (strchr(text, '|') != NULL) {
+            printf("  Please do not use the | sign.\n");
+        } else {
             return;
         }
-        printf("  Please type something.\n");
     }
 }
 
@@ -182,6 +191,139 @@ void return_book(Library *lib)
     b->borrower[0] = '\0';
 }
 
+/* Write every book to the file, one line each:
+ *     number|year|title|author|borrower
+ * Returns 1 if it worked. */
+int save_library(const Library *lib)
+{
+    FILE *file = fopen(FILE_NAME, "w");
+    if (file == NULL) {
+        return 0;
+    }
+    fprintf(file, "# Library: number|year|title|author|borrower (empty if on the shelf)\n");
+    for (int i = 0; i < lib->count; i++) {
+        const Book *b = &lib->books[i];
+        fprintf(file, "%d|%d|%s|%s|%s\n", b->number, b->year, b->title, b->author, b->borrower);
+    }
+    /* fclose also writes out anything still waiting, so check it too */
+    int ok = !ferror(file);
+    if (fclose(file) != 0) {
+        ok = 0;
+    }
+    return ok;
+}
+
+void save_and_tell(const Library *lib)
+{
+    if (!save_library(lib)) {
+        printf("  Could not save to %s. The change is kept only until you quit.\n", FILE_NAME);
+    }
+}
+
+/* Cut a line at each | sign. Returns how many fields were found,
+ * or -1 if there are more than max. */
+int split_fields(char *line, char *fields[], int max)
+{
+    int count = 0;
+    char *start = line;
+    while (1) {
+        if (count == max) {
+            return -1;
+        }
+        fields[count++] = start;
+        char *bar = strchr(start, '|');
+        if (bar == NULL) {
+            return count;
+        }
+        *bar = '\0';               /* end this field here */
+        start = bar + 1;
+    }
+}
+
+/* Check one line of the file and turn it into a book. Returns 1 if valid. */
+int parse_book(char *line, Book *b)
+{
+    char *fields[5];
+    int number, year;
+    char extra;
+
+    if (split_fields(line, fields, 5) != 5) {
+        return 0;
+    }
+    if (sscanf(fields[0], "%d %c", &number, &extra) != 1 || number < 1 || number > 9999) {
+        return 0;
+    }
+    if (sscanf(fields[1], "%d %c", &year, &extra) != 1 || year < 1450 || year > 2100) {
+        return 0;
+    }
+    if (fields[2][0] == '\0' || strlen(fields[2]) >= TITLE_SIZE
+        || fields[3][0] == '\0' || strlen(fields[3]) >= AUTHOR_SIZE
+        || strlen(fields[4]) >= NAME_SIZE) {
+        return 0;
+    }
+    b->number = number;
+    b->year = year;
+    strcpy(b->title, fields[2]);   /* safe: the lengths were checked above */
+    strcpy(b->author, fields[3]);
+    strcpy(b->borrower, fields[4]);
+    return 1;
+}
+
+/* Read the books from the file. Returns 0 if there is no file yet.
+ * Lines that are not valid are skipped with a message. */
+int load_library(Library *lib)
+{
+    FILE *file = fopen(FILE_NAME, "r");
+    if (file == NULL) {
+        return 0;
+    }
+
+    char line[LINE_SIZE];
+    int line_number = 0;
+    lib->count = 0;
+    lib->next_number = 1;
+
+    while (fgets(line, sizeof line, file) != NULL) {
+        line_number++;
+        if (strchr(line, '\n') == NULL && !feof(file)) {
+            /* Too long to be a book: skip the rest of this line. */
+            int ch;
+            while ((ch = fgetc(file)) != '\n' && ch != EOF) {
+            }
+            printf("  Line %d of %s is too long: skipped.\n", line_number, FILE_NAME);
+            continue;
+        }
+        line[strcspn(line, "\r\n")] = '\0';   /* \r too, for files saved on Windows */
+        if (line[0] == '#' || line[0] == '\0') {
+            continue;                           /* a comment or an empty line */
+        }
+        if (lib->count == MAX_BOOKS) {
+            printf("  %s has more than %d books: the rest are skipped.\n", FILE_NAME, MAX_BOOKS);
+            break;
+        }
+
+        Book b;
+        if (!parse_book(line, &b)) {
+            printf("  Line %d of %s is not a valid book: skipped.\n", line_number, FILE_NAME);
+            continue;
+        }
+        if (find_book(lib, b.number) != NULL) {
+            printf("  Line %d of %s repeats book number %d: skipped.\n",
+                   line_number, FILE_NAME, b.number);
+            continue;
+        }
+        lib->books[lib->count++] = b;           /* a struct can be copied with = */
+        if (b.number >= lib->next_number) {
+            lib->next_number = b.number + 1;
+        }
+    }
+    if (ferror(file)) {
+        printf("  Could not read all of %s.\n", FILE_NAME);
+    }
+    fclose(file);
+    return 1;
+}
+
 void add_from_keyboard(Library *lib)
 {
     if (lib->count == MAX_BOOKS) {
@@ -202,13 +344,19 @@ int main(void)
 {
     Library lib = {.count = 0, .next_number = 1};
 
-    /* A few books to start with, so the list is not empty. */
-    add_book(&lib, "The C Programming Language", "Kernighan and Ritchie", 1978);
-    add_book(&lib, "Let Us C", "Yashavant Kanetkar", 1991);
-    add_book(&lib, "Wings of Fire", "A. P. J. Abdul Kalam", 1999);
-    add_book(&lib, "The Hobbit", "J. R. R. Tolkien", 1937);
-
     printf("Library\n");
+    if (load_library(&lib)) {
+        printf("Read %d book%s from %s.\n", lib.count, lib.count == 1 ? "" : "s", FILE_NAME);
+    } else {
+        /* First run: a few books to start with, so the list is not empty. */
+        add_book(&lib, "The C Programming Language", "Kernighan and Ritchie", 1978);
+        add_book(&lib, "Let Us C", "Yashavant Kanetkar", 1991);
+        add_book(&lib, "Wings of Fire", "A. P. J. Abdul Kalam", 1999);
+        add_book(&lib, "The Hobbit", "J. R. R. Tolkien", 1937);
+        printf("No %s yet: starting with %d books.\n", FILE_NAME, lib.count);
+        save_and_tell(&lib);
+    }
+
     while (1) {
         printf("\n1. List books\n2. Add a book\n3. Borrow a book\n4. Return a book\n5. Quit\n");
         int choice = ask_whole("Choose 1 to 5: ", 1, 5);
@@ -217,10 +365,13 @@ int main(void)
             list_books(&lib);
         } else if (choice == 2) {
             add_from_keyboard(&lib);
+            save_and_tell(&lib);
         } else if (choice == 3) {
             borrow_book(&lib);
+            save_and_tell(&lib);
         } else if (choice == 4) {
             return_book(&lib);
+            save_and_tell(&lib);
         } else {
             printf("Goodbye!\n");
             return 0;
