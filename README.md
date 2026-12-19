@@ -119,12 +119,13 @@ It ends with `51 checks, 0 failed.` when all is well.
 
 ## Maze
 
-A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It reads a maze from a text file and draws it.
+A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It reads a maze from a text file, draws it and finds the shortest way from the start to the end.
 
 ### Features
 
 - Read a maze from a text file and draw it, with its size, the number of open squares and where the start and the end are.
 - Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
+- Find the shortest way from `S` to `E` and draw it with dots, with the number of steps and how many squares the search looked at, or say that there is no way through.
 
 ### Build and run
 
@@ -134,7 +135,11 @@ gcc -std=c17 -Wall -Wextra maze.c -o maze
 ./maze          # Windows PowerShell: .\maze.exe
 ```
 
-What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file line by line, and `snprintf` to build an error message that says exactly what is wrong.
+What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file line by line, `snprintf` to build an error message that says exactly what is wrong, and a queue built on an array for the search.
+
+### How the shortest way is found
+
+The program uses a breadth-first search. It starts at `S` and first visits every square 1 step away, then every square 2 steps away, and so on, like water spreading out. A queue (first in, first out) keeps the squares in that order. So the first time the search reaches `E`, it has come the shortest way. Each square remembers the square it was reached from, and the program follows those back from `E` to `S` to put the dots on the path.
 
 ### The maze file
 
