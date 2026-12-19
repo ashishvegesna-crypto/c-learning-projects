@@ -191,6 +191,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day07_function_pointers.c`: sort the same list in five orders (smallest first, largest first, closest to zero, even numbers first, by last digit) with `qsort`, picking the compare function from a table of function pointers
 - `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
 - `day06_dynamic_array.c`: a list that grows as you type, using `malloc`, `realloc` and `free`, with a check for `NULL`
+- `day08_spiral_matrix.c`: a matrix of any size up to 20 x 20 chosen while the program runs, made with `malloc` as an array of row pointers (`int **`), filled with numbers in a spiral and turned a quarter turn clockwise into a new matrix, freeing every row and then the pointers
 - `day06_queue.c`: a circular queue of 5 places built on an array, wrapping around with `%` (first in, first out, the opposite of `day05_stack.c`)
 - `day07_brackets.c`: check that every `(`, `[` and `{` is closed in the right order, with a stack that remembers the line and column of each opening bracket; give it a file name (`./day07_brackets day07_bst.c`) to check a C program, skipping brackets inside strings and comments, or none to type lines
 - `day08_postfix.c`: turn a sum such as `(3 + 4) * 2` into postfix (`3 4 + 2 *`) with the shunting yard idea and a stack of signs, then work it out with a stack of numbers, showing both stacks at every step and checking for missing numbers, unclosed brackets, division by zero and answers that are too big
