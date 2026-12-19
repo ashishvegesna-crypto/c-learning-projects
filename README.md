@@ -168,6 +168,18 @@ Each line of the file is one row of the maze:
 
 Try [`example_maze.txt`](maze/example_maze.txt) (start the program from inside the `maze` folder).
 
+### Testing
+
+[`test_maze.c`](maze/test_maze.c) checks reading maze files (a good file, Windows line ends, a short row, and 6 kinds of bad files), the shortest way (including a maze with a short way and a long way round, a maze with no way through, and a way along the very edge), 100 random mazes of 5 sizes (every room open, a wall all the way round, no loops and the end always reachable), that the same seed makes the same maze, and that a saved maze loads back the same. Like the other tests, it `#include`s `maze.c`, and it uses its own file `test_maze.txt`.
+
+```
+cd maze
+gcc -std=c17 -Wall -Wextra test_maze.c -o test_maze
+./test_maze     # Windows PowerShell: .\test_maze.exe
+```
+
+It ends with `529 checks, 0 failed.` when all is well.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
