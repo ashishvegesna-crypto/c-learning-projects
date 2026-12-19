@@ -197,6 +197,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day07_brackets.c`: check that every `(`, `[` and `{` is closed in the right order, with a stack that remembers the line and column of each opening bracket; give it a file name (`./day07_brackets day07_bst.c`) to check a C program, skipping brackets inside strings and comments, or none to type lines
 - `day08_postfix.c`: turn a sum such as `(3 + 4) * 2` into postfix (`3 4 + 2 *`) with the shunting yard idea and a stack of signs, then work it out with a stack of numbers, showing both stacks at every step and checking for missing numbers, unclosed brackets, division by zero and answers that are too big
 - `day07_bst.c`: a binary search tree with insert, search (showing the path taken), printing in sorted order and a sideways drawing, using recursion and a `struct` with `left` and `right` pointers
+- `day08_hash_table.c`: a phone book in a hash table of 13 buckets, where the djb2 hash of a name (capitals ignored) picks the bucket and names in the same bucket are chained in a linked list; add, change, find (showing how many entries were looked at) and remove names, and draw every bucket with its chain
 
 ### Text and strings
 
