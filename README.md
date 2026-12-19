@@ -190,6 +190,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day06_dynamic_array.c`: a list that grows as you type, using `malloc`, `realloc` and `free`, with a check for `NULL`
 - `day06_queue.c`: a circular queue of 5 places built on an array, wrapping around with `%` (first in, first out, the opposite of `day05_stack.c`)
 - `day07_brackets.c`: check that every `(`, `[` and `{` is closed in the right order, with a stack that remembers the line and column of each opening bracket; give it a file name (`./day07_brackets day07_bst.c`) to check a C program, skipping brackets inside strings and comments, or none to type lines
+- `day08_postfix.c`: turn a sum such as `(3 + 4) * 2` into postfix (`3 4 + 2 *`) with the shunting yard idea and a stack of signs, then work it out with a stack of numbers, showing both stacks at every step and checking for missing numbers, unclosed brackets, division by zero and answers that are too big
 - `day07_bst.c`: a binary search tree with insert, search (showing the path taken), printing in sorted order and a sideways drawing, using recursion and a `struct` with `left` and `right` pointers
 
 ### Text and strings
