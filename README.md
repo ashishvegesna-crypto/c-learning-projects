@@ -185,6 +185,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
 - `day07_merge_sort.c`: merge sort with recursion, showing every split and merge for up to 16 typed numbers, and counting comparisons on up to 20000 random numbers against insertion sort, with a helper array from `malloc`
+- `day08_quick_sort.c`: quick sort with recursion, showing every partition around the pivot for up to 16 typed numbers, and counting comparisons on 5000 random, sorted and backwards numbers with the last or the middle number as pivot, to show why a sorted list makes the last-number pivot as slow as bubble sort
 - `day07_function_pointers.c`: sort the same list in five orders (smallest first, largest first, closest to zero, even numbers first, by last digit) with `qsort`, picking the compare function from a table of function pointers
 - `day06_transpose.c`: transpose of a matrix of up to 5 x 5 numbers, a check for symmetry and the sum of the main diagonal
 - `day06_dynamic_array.c`: a list that grows as you type, using `malloc`, `realloc` and `free`, with a check for `NULL`
