@@ -212,6 +212,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_todo_list.c`: add up to 15 tasks, list them with `[x]` for done and `[ ]` for to do, and mark a task as done by its number, using an array of structs with a `done` flag (the list lives in memory only)
 - `day05_notes.c`: save short notes to `notes.txt` with `fopen` in append mode and read them back, checking that the file opens (the file is created in the folder you run the program from)
 - `day06_linked_list.c`: a linked list with add, remove and reverse, using a `struct` that points to the next one, and `malloc` and `free` for each node
+- `day08_playlist.c`: a music playlist as a doubly linked list (each song points to the next and the previous one), with add, next, previous, move a song up, remove, the total time, and printing it forwards from the first song or backwards from the last
 - `day07_shapes.c`: circles, rectangles and squares with their area and perimeter, using an `enum` for the kind of shape and a `union` for its sizes, and `sizeof` to show that a union only takes the room of its biggest member
 - `day08_dates.c`: a `struct` for dates typed as `DD-MM-YYYY`, checked fully (month lengths and leap years), with the day of the week, the day of the year, the days between two dates, and the date a number of days before or after, by turning a date into a count of days from 1 January of year 1 and back
 - `day06_file_count.c`: count the lines, words and characters in a text file and find its longest line, reading with `fgetc` until `EOF`
