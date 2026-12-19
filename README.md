@@ -157,6 +157,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day07_permutations.c`: every order of the letters in a word of up to 7 letters, with recursion and backtracking (swap a letter to the front, order the rest, swap it back), printing each order only once when letters repeat and checking the count against n! / (repeats!)
 - `day08_n_queens.c`: place N queens (1 to 12, Enter for 8) on a chess board so that none attack each other, with recursion and backtracking, drawing the first solution (or every one), counting all of them (92 for 8 x 8) and checking columns and diagonals with arrays of flags indexed by `row + column` and `row - column`
 - `day06_bits.c`: `&`, `|`, `^`, `~` shown in binary, and how to set, clear and flip one bit with a mask
+- `day08_permissions.c`: Linux file permissions as 9 bit flags in an `enum`, typed as octal (`754`) or letters (`rwxr-xr--`) and changed like the `chmod` command (`u+x`, `go-w`, `a=r`), turning bits on with `|`, off with `& ~` and testing them with `&`, and showing the bits in groups of 3
 
 ### Money and everyday calculations
 
