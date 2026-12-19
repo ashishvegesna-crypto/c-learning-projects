@@ -230,3 +230,4 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_rock_paper_scissors.c`: rock, paper, scissors against the computer with `rand` and a score of wins, losses and draws
 - `day05_tic_tac_toe.c`: tic-tac-toe for two players on a 3 x 3 2D array, with a table of the 8 winning lines, a score across games, and checks for taken squares and bad input
 - `day07_hangman.c`: guess a secret word about computers one letter at a time before the drawing is finished (6 wrong guesses), using an array of strings, an array of 26 flags indexed by `letter - 'a'`, and a score across games
+- `day08_minesweeper.c`: Minesweeper on a 9 x 9 board with 10 mines, where opening a square with no mines around it opens all its neighbours with a recursive flood fill; flag squares with `f 3 7`, the first square opened is never a mine, and a seed number brings back the same game
