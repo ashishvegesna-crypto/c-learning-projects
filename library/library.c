@@ -6,7 +6,8 @@
  * Books can also be found by part of the title or the author's name, and
  * removed (the other books keep their numbers). A typing mistake in a
  * title, author or year can be fixed by editing the book.
- * The list can be shown in order of number, title, author or year.
+ * The list can be shown in order of number, title, author or year, and
+ * a summary counts the books, loans and readers.
  *
  * The books are saved in library.txt (in the folder you run the program
  * from) after every change, and read back the next time it starts.
@@ -357,6 +358,76 @@ void reader_books(const Library *lib)
     }
 }
 
+/* 1 if book i is borrowed and no book before it in the list has the same
+ * reader, so each reader is met "for the first time" exactly once. */
+int first_book_of_reader(const Library *lib, int i)
+{
+    const char *name = lib->books[i].borrower;
+    if (name[0] == '\0') {
+        return 0;                  /* on the shelf */
+    }
+    for (int j = 0; j < i; j++) {
+        if (compare_ignore_case(lib->books[j].borrower, name) == 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* How many different readers have a book now. */
+int count_readers(const Library *lib)
+{
+    int readers = 0;
+    for (int i = 0; i < lib->count; i++) {
+        readers += first_book_of_reader(lib, i);
+    }
+    return readers;
+}
+
+/* Numbers about the whole library: books, loans, readers, oldest and newest. */
+void show_summary(const Library *lib)
+{
+    if (lib->count == 0) {
+        printf("  The library has no books.\n");
+        return;
+    }
+
+    int borrowed = 0;
+    const Book *oldest = &lib->books[0];
+    const Book *newest = &lib->books[0];
+    for (int i = 0; i < lib->count; i++) {
+        const Book *b = &lib->books[i];
+        if (b->borrower[0] != '\0') {
+            borrowed++;
+        }
+        if (b->year < oldest->year) {
+            oldest = b;
+        }
+        if (b->year > newest->year) {
+            newest = b;
+        }
+    }
+    int readers = count_readers(lib);
+
+    printf("  Books:    %d (room for %d more)\n", lib->count, MAX_BOOKS - lib->count);
+    printf("  On shelf: %d\n", lib->count - borrowed);
+    printf("  Borrowed: %d, by %d reader%s\n", borrowed, readers, readers == 1 ? "" : "s");
+    printf("  Oldest:   \"%s\" (%d)\n", oldest->title, oldest->year);
+    printf("  Newest:   \"%s\" (%d)\n", newest->title, newest->year);
+
+    /* Each reader once, with how many books they have. */
+    if (readers > 0) {
+        printf("  Readers:\n");
+    }
+    for (int i = 0; i < lib->count; i++) {
+        if (first_book_of_reader(lib, i)) {
+            const char *name = lib->books[i].borrower;
+            int has = count_loans(lib, name);
+            printf("    %-28s %d book%s\n", name, has, has == 1 ? "" : "s");
+        }
+    }
+}
+
 void return_book(Library *lib)
 {
     Book *b = ask_book(lib, "Number of the book to return: ");
@@ -659,8 +730,8 @@ int main(void)
 
     while (1) {
         printf("\n1. List books\n2. Add a book\n3. Search\n4. Borrow a book\n5. Return a book\n"
-               "6. Remove a book\n7. Books a reader has\n8. Edit a book\n9. Quit\n");
-        int choice = ask_whole("Choose 1 to 9: ", 1, 9);
+               "6. Remove a book\n7. Books a reader has\n8. Edit a book\n9. Summary\n10. Quit\n");
+        int choice = ask_whole("Choose 1 to 10: ", 1, 10);
 
         if (choice == 1) {
             list_books(&lib);
@@ -683,6 +754,8 @@ int main(void)
         } else if (choice == 8) {
             edit_book(&lib);
             save_and_tell(&lib);
+        } else if (choice == 9) {
+            show_summary(&lib);
         } else {
             printf("Goodbye!\n");
             return 0;

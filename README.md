@@ -78,6 +78,7 @@ A small library in the terminal, in [`library/library.c`](library/library.c). It
 - Borrow a book by its number with your name, and return it. The list shows who has each book, and a book that is already borrowed (or already on the shelf) is refused.
 - One reader can have up to 3 books at once (names are matched ignoring capitals, so `asha` and `Asha` are the same reader). Choice 7 shows the books a reader has.
 - Edit a book (choice 8) to fix its title, author or year. The old value is shown, and Enter keeps it.
+- A summary (choice 9): how many books there are and how much room is left, how many are on the shelf or borrowed, the oldest and newest book, and each reader with the number of books they have.
 - Remove a book after typing 1 to confirm (Enter means no). A borrowed book must be returned first. The other books keep their numbers, and a removed number is never given to a new book.
 - The books are saved in `library.txt` after every change and read back when the program starts, so nothing is lost when you quit (see below).
 
@@ -106,7 +107,7 @@ You can edit it in a text editor. Lines starting with `#` and empty lines are ig
 
 ### Testing
 
-[`test_library.c`](library/test_library.c) checks the parts that do not need the keyboard: trimming and comparing text, the search, book numbers (a removed number is never given again, and a full library refuses a book), the 3-book limit per reader, sorting by number, title and year, reading a line of the file (good lines and 6 kinds of bad ones), and saving and loading, including a file with Windows line ends. Like `test_life.c`, it `#include`s `library.c`, and it uses its own file `test_library.txt`, so your `library.txt` is never changed.
+[`test_library.c`](library/test_library.c) checks the parts that do not need the keyboard: trimming and comparing text, the search, book numbers (a removed number is never given again, and a full library refuses a book), the 3-book limit per reader, counting each reader once in the summary, sorting by number, title and year, reading a line of the file (good lines and 6 kinds of bad ones), and saving and loading, including a file with Windows line ends. Like `test_life.c`, it `#include`s `library.c`, and it uses its own file `test_library.txt`, so your `library.txt` is never changed.
 
 ```
 cd library
@@ -114,7 +115,7 @@ gcc -std=c17 -Wall -Wextra test_library.c -o test_library
 ./test_library  # Windows PowerShell: .\test_library.exe
 ```
 
-It ends with `46 checks, 0 failed.` when all is well.
+It ends with `51 checks, 0 failed.` when all is well.
 
 ## Practice
 

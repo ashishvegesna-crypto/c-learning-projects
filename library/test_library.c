@@ -102,6 +102,15 @@ void test_loans(void)
     check(count_loans(&lib, "asha") == 2, "Asha and ASHA should be the same reader with 2 books");
     check(count_loans(&lib, "Ravi") == 0, "a reader with no books should have 0");
     check(count_loans(&lib, "Ash") == 0, "part of a name should not count as the reader");
+
+    check(count_readers(&lib) == 1, "Asha and ASHA should be counted as 1 reader");
+    check(first_book_of_reader(&lib, 0) && !first_book_of_reader(&lib, 2),
+          "a reader should be met for the first time at their first book only");
+    check(!first_book_of_reader(&lib, 1), "a book on the shelf should have no reader");
+    strcpy(lib.books[1].borrower, "Ravi");
+    check(count_readers(&lib) == 2, "after Ravi borrows a book there should be 2 readers");
+    start_empty(&lib);
+    check(count_readers(&lib) == 0, "an empty library should have 0 readers");
     printf("loans: done\n");
 }
 
