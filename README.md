@@ -119,12 +119,14 @@ It ends with `51 checks, 0 failed.` when all is well.
 
 ## Maze
 
-A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It reads a maze from a text file, draws it and finds the shortest way from the start to the end.
+A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It makes a random maze or reads one from a text file, draws it and finds the shortest way from the start to the end.
 
 ### Features
 
-- Read a maze from a text file and draw it, with its size, the number of open squares and where the start and the end are.
-- Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
+- Make a random maze (choice 1, the default) of any odd size from 5 x 5 to 41 x 79 (Enter means 21 rows and 41 columns). The start is at the top left and the end at the bottom right, and there is exactly one way between any two squares.
+- Give a seed number to get the same maze again (Enter means a new maze each time, and the seed used is always shown).
+- Save a random maze to a text file at the end (Enter skips), and read it back later.
+- Read a maze from a text file (choice 2) and draw it, with its size, the number of open squares and where the start and the end are. Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
 - Find the shortest way from `S` to `E` and draw it with dots, with the number of steps and how many squares the search looked at, or say that there is no way through.
 
 ### Build and run
@@ -135,7 +137,11 @@ gcc -std=c17 -Wall -Wextra maze.c -o maze
 ./maze          # Windows PowerShell: .\maze.exe
 ```
 
-What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file line by line, `snprintf` to build an error message that says exactly what is wrong, and a queue built on an array for the search.
+What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file line by line, `snprintf` to build an error message that says exactly what is wrong, and a queue built on an array for the search, recursion and `rand` / `srand` to make a maze, and `fprintf` to save it.
+
+### How a random maze is made
+
+The squares at odd rows and odd columns are rooms, and every square between them starts as a wall. From a room, the program picks a direction at random. If the room two squares that way has not been visited yet, it knocks down the wall in between and carries on from that room with a recursive call. When a room has no unvisited rooms next to it, the call returns, so the program goes back to the room before and tries its other directions. This is called recursive backtracking. Every room is reached once and no wall is knocked down into a room that is already open, so the maze has no loops.
 
 ### How the shortest way is found
 

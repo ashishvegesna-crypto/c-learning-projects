@@ -1,4 +1,5 @@
-/* Maze: read a maze from a text file, draw it and find the shortest way
+/* Maze: make a random maze or read one from a text file, draw it and
+ * find the shortest way
  *
  * A maze file is plain text, one line per row:
  *   #  a wall
@@ -10,22 +11,27 @@
  * filled with walls on the right, so spaces that a text editor removes
  * from the end of a line do not matter.
  *
+ * A random maze is made with "recursive backtracking", explained above
+ * carve(), and can be saved to a file in the same form.
+ *
  * The shortest way from S to E is found with a breadth-first search (BFS),
  * explained above solve_maze(), and drawn with dots.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra maze.c -o maze
- *     ./maze                    asks for a file (Enter for example_maze.txt)
+ *     ./maze                    make a random maze, or ask for a file
  *     ./maze my_maze.txt        reads my_maze.txt
  *
  * Shows: a 2D array of chars inside a struct, reading a file line by line
  *        with fgets, checking every character before using it, and a queue
- *        built on an array for the breadth-first search.
+ *        built on an array for the breadth-first search, recursion and
+ *        rand / srand for making a maze, and fprintf to save it.
  */
 
 #include <stdio.h>
 #include <stdlib.h>   /* exit */
-#include <string.h>   /* strchr, strcspn, strlen */
+#include <string.h>   /* strchr, strcspn, strlen, memset */
+#include <time.h>     /* time */
 
 #define MAX_ROWS 41
 #define MAX_COLS 79
@@ -33,6 +39,7 @@
 #define OPEN ' '
 #define PATH '.'
 #define DEFAULT_FILE "example_maze.txt"
+#define MIN_SIZE 5
 
 typedef struct {
     char cell[MAX_ROWS][MAX_COLS + 1];   /* + 1 for the '\0' at the end of each row */
@@ -166,6 +173,99 @@ int count_open(const Maze *m)
     return open;
 }
 
+/* Ask for a whole number from min to max. Enter gives the default.
+ * If odd_only is 1, an even number is asked again. */
+int ask_size(const char *question, int min, int max, int fallback, int odd_only)
+{
+    char line[50];
+    int value;
+    char extra;
+    while (1) {
+        read_line(question, line, sizeof line);
+        if (line[0] == '\0') {
+            return fallback;
+        }
+        if (sscanf(line, "%d %c", &value, &extra) == 1 && value >= min && value <= max
+            && (!odd_only || value % 2 == 1)) {
+            return value;
+        }
+        printf("  Please type %s number from %d to %d, or press Enter.\n",
+               odd_only ? "an odd" : "a", min, max);
+    }
+}
+
+/* Make a path from the square at (r, c), choosing directions at random.
+ *
+ * This is "recursive backtracking". The squares at odd rows and odd
+ * columns are rooms, and the squares between them are walls that can be
+ * knocked down. From a room, pick a direction at random; if the room two
+ * squares that way has not been visited yet, knock down the wall between
+ * and carry on from there (the recursive call). When a room has no
+ * unvisited neighbours left, the call returns and we "back track" to the
+ * room before it, and try its other directions.
+ *
+ * Every room is visited once and no wall is knocked down into a room that
+ * is already open, so the paths never make a loop: there is exactly one
+ * way between any two squares. */
+void carve(Maze *m, int r, int c)
+{
+    int dr[4] = {-1, 1, 0, 0};
+    int dc[4] = {0, 0, -1, 1};
+    int order[4] = {0, 1, 2, 3};
+
+    /* Shuffle the four directions (Fisher-Yates). */
+    for (int i = 3; i > 0; i--) {
+        int j = rand() % (i + 1);
+        int keep = order[i];
+        order[i] = order[j];
+        order[j] = keep;
+    }
+
+    m->cell[r][c] = OPEN;
+    for (int i = 0; i < 4; i++) {
+        int k = order[i];
+        int nr = r + 2 * dr[k];
+        int nc = c + 2 * dc[k];
+        if (nr > 0 && nr < m->rows - 1 && nc > 0 && nc < m->cols - 1
+            && m->cell[nr][nc] == WALL) {
+            m->cell[r + dr[k]][c + dc[k]] = OPEN;   /* knock down the wall between */
+            carve(m, nr, nc);
+        }
+    }
+}
+
+/* A new random maze. rows and cols must be odd, so the maze has a wall all
+ * the way round. S is at the top left and E at the bottom right. */
+void make_maze(Maze *m, int rows, int cols)
+{
+    m->rows = rows;
+    m->cols = cols;
+    for (int r = 0; r < rows; r++) {
+        memset(m->cell[r], WALL, cols);
+        m->cell[r][cols] = '\0';
+    }
+    carve(m, 1, 1);
+    m->start_r = 1;
+    m->start_c = 1;
+    m->end_r = rows - 2;
+    m->end_c = cols - 2;
+    m->cell[m->start_r][m->start_c] = 'S';
+    m->cell[m->end_r][m->end_c] = 'E';
+}
+
+/* Save the maze in the same form load_maze() reads. Returns 1 if it worked. */
+int save_maze(const Maze *m, const char *name)
+{
+    FILE *f = fopen(name, "w");
+    if (f == NULL) {
+        return 0;
+    }
+    for (int r = 0; r < m->rows; r++) {
+        fprintf(f, "%s\n", m->cell[r]);
+    }
+    return fclose(f) == 0;
+}
+
 /* Find the shortest way from S to E and mark it with dots.
  *
  * Breadth-first search works like water poured in at S. First it reaches
@@ -237,8 +337,10 @@ int solve_maze(Maze *m, int *explored)
 int main(int argc, char *argv[])
 {
     Maze maze;
+    Maze plain;                          /* the maze without the dots, for saving */
     char error[120];
     char name[260];
+    int made = 0;                        /* 1 if the maze was made at random */
 
     if (argc > 2) {
         printf("Usage: %s [maze file]\n", argv[0]);
@@ -250,17 +352,43 @@ int main(int argc, char *argv[])
             return 1;
         }
     } else {
-        while (1) {
-            read_line("Maze file (Enter for " DEFAULT_FILE "): ", name, sizeof name);
-            if (name[0] == '\0') {
-                snprintf(name, sizeof name, "%s", DEFAULT_FILE);
+        printf("Maze\n1. Make a random maze\n2. Read a maze from a file\n");
+        int choice = ask_size("Choose 1 or 2 (Enter means 1): ", 1, 2, 1, 0);
+        if (choice == 1) {
+            int rows = ask_size("Rows, odd, 5 to 41 (Enter for 21): ", MIN_SIZE, MAX_ROWS, 21, 1);
+            int cols = ask_size("Columns, odd, 5 to 79 (Enter for 41): ", MIN_SIZE, MAX_COLS, 41, 1);
+            char line[50];
+            unsigned int seed;
+            char extra;
+            while (1) {
+                read_line("Seed number (Enter for a new maze): ", line, sizeof line);
+                if (line[0] == '\0') {
+                    seed = (unsigned int)time(NULL);
+                    break;
+                }
+                if (sscanf(line, "%u %c", &seed, &extra) == 1 && line[0] != '-') {
+                    break;
+                }
+                printf("  Please type a whole number from 0 up, or press Enter.\n");
             }
-            if (load_maze(name, &maze, error, sizeof error)) {
-                break;
+            printf("Seed: %u (type it again to get the same maze)\n", seed);
+            srand(seed);
+            make_maze(&maze, rows, cols);
+            made = 1;
+        } else {
+            while (1) {
+                read_line("Maze file (Enter for " DEFAULT_FILE "): ", name, sizeof name);
+                if (name[0] == '\0') {
+                    snprintf(name, sizeof name, "%s", DEFAULT_FILE);
+                }
+                if (load_maze(name, &maze, error, sizeof error)) {
+                    break;
+                }
+                printf("  Cannot use that maze: %s.\n", error);
             }
-            printf("  Cannot use that maze: %s.\n", error);
         }
     }
+    plain = maze;                        /* a struct copy copies the whole array */
 
     draw_maze(&maze);
     printf("\n%d rows x %d columns, %d open squares.\n", maze.rows, maze.cols, count_open(&maze));
@@ -272,10 +400,25 @@ int main(int argc, char *argv[])
     if (steps < 0) {
         printf("\nThere is no way from S to E: only %d square%s can be reached from S.\n",
                explored, explored == 1 ? "" : "s");
-        return 0;
+    } else {
+        draw_maze(&maze);
+        printf("\nThe shortest way is %d step%s (the dots). The search looked at %d of the %d open squares.\n",
+               steps, steps == 1 ? "" : "s", explored, count_open(&maze));
     }
-    draw_maze(&maze);
-    printf("\nThe shortest way is %d step%s (the dots). The search looked at %d of the %d open squares.\n",
-           steps, steps == 1 ? "" : "s", explored, count_open(&maze));
+
+    if (made) {
+        while (1) {
+            read_line("\nSave the maze to a file? Type a name such as mine.txt (Enter to skip): ",
+                      name, sizeof name);
+            if (name[0] == '\0') {
+                break;
+            }
+            if (save_maze(&plain, name)) {
+                printf("Saved to %s. Run ./maze %s to see it again.\n", name, name);
+                break;
+            }
+            printf("  Could not write \"%s\". Try another name.\n", name);
+        }
+    }
     return 0;
 }
