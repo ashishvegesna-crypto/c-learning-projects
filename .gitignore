@@ -8,5 +8,6 @@ library/library
 library/library.txt
 library/test_library
 library/test_library.txt
+maze/maze
 practice/*
 !practice/*.c

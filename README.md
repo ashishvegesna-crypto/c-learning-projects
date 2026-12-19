@@ -117,6 +117,46 @@ gcc -std=c17 -Wall -Wextra test_library.c -o test_library
 
 It ends with `51 checks, 0 failed.` when all is well.
 
+## Maze
+
+A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It reads a maze from a text file and draws it.
+
+### Features
+
+- Read a maze from a text file and draw it, with its size, the number of open squares and where the start and the end are.
+- Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
+
+### Build and run
+
+```
+cd maze
+gcc -std=c17 -Wall -Wextra maze.c -o maze
+./maze          # Windows PowerShell: .\maze.exe
+```
+
+What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file line by line, and `snprintf` to build an error message that says exactly what is wrong.
+
+### The maze file
+
+Each line of the file is one row of the maze:
+
+```
+#########
+#S    # #
+### # # #
+#   #   #
+# ##### #
+#      E#
+#########
+```
+
+- `#` is a wall, a space is an open square, `S` is the start and `E` is the end. There must be exactly one `S` and one `E`.
+- A maze can be up to 79 characters wide and 41 rows tall. Empty lines are skipped.
+- A row that is shorter than the others is filled with walls on the right, so it does not matter if a text editor removes spaces at the end of a line.
+- If the file is missing, empty, too big, or has other characters, the program says which line is wrong.
+
+Try [`example_maze.txt`](maze/example_maze.txt) (start the program from inside the `maze` folder).
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
