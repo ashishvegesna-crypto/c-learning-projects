@@ -204,6 +204,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_run_length.c`: run-length encoding, turning `aaabccdddd` into `a3b1c2d4` and back again, with checks on bad input (a way to shrink text, not to hide it)
 - `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
 - `day06_string_functions.c`: `strlen`, `strcpy`, `strcat` and `strcmp` written by hand with loops, and checked against `<string.h>`
+- `day08_word_frequency.c`: the most common words in a text file (`./day08_word_frequency story.txt 25` shows the top 25, and no file name means you type lines), ignoring capitals and keeping words like `don't` whole, with a list of structs that grows with `realloc` and is sorted by `qsort` on two fields (most common first, then A to Z)
 
 ### Structs, menus and files
 
