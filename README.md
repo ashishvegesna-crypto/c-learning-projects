@@ -198,6 +198,8 @@ A multiple choice quiz about C in the terminal, in [`quiz/quiz.c`](quiz/quiz.c).
 - 8 built-in questions with 4 answers each. Type `a`, `b`, `c` or `d` (capitals are fine); anything else is asked again.
 - After each answer the program says whether it was right, and shows the right answer if it was not.
 - Read the questions from a text file instead (`./quiz questions.txt`). A bad line is skipped and the program says which line and what is wrong; a missing or empty file is reported and the program stops.
+- Choose how many questions to ask (Enter means all of them). The questions are put in a random order and the 4 answers of each are shuffled too, so `a` is not always right.
+- Give a seed number to get the same order again (Enter means a new order each time, and the seed used is always shown).
 - At the end it shows the score and a mark out of 10.
 
 ### Build and run
@@ -208,7 +210,7 @@ gcc -std=c17 -Wall -Wextra quiz.c -o quiz
 ./quiz          # Windows PowerShell: .\quiz.exe
 ```
 
-What it uses: a `struct` with an array of answer strings, a `static const` array of structs, `fgets` for safe input, `'a' + i` to turn a number into a letter and back, and `fopen` / `fgets` with `strchr` to split each line of the question file at its `|` signs.
+What it uses: a `struct` with an array of answer strings, a `static const` array of structs, `fgets` for safe input, `'a' + i` to turn a number into a letter and back, `fopen` / `fgets` with `strchr` to split each line of the question file at its `|` signs, and `rand` / `srand` with a Fisher-Yates shuffle (going from the end, each place swaps with a random place at or before it), where swapping two answers also moves the number of the right one.
 
 ### The question file
 

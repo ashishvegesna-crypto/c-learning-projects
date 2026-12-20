@@ -4,7 +4,8 @@
  * A few built-in C questions, each with 4 answers, or questions read
  * from a text file (see questions.txt). The program asks them one by
  * one, says whether each answer is right and shows the score and a mark
- * out of 10 at the end.
+ * out of 10 at the end. The questions and the answers are shuffled each
+ * time. Give a seed number to get the same order again.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra quiz.c -o quiz
@@ -15,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>   /* exit */
 #include <string.h>   /* strchr, strcspn */
+#include <time.h>     /* time */
 
 #define MAX_QUESTIONS 50
 #define CHOICES 4
@@ -104,6 +106,62 @@ int ask_question(int number, int total, const Question *q)
     }
     printf("  Not quite. The answer is %c) %s.\n", 'a' + q->correct, q->choice[q->correct]);
     return 0;
+}
+
+/* A random number from 0 to n - 1. */
+int random_below(int n)
+{
+    return (int)((double)rand() / ((double)RAND_MAX + 1.0) * n);
+}
+
+/* Put the questions in a random order. Going from the end, each place
+ * gets one of the questions that are left (a Fisher-Yates shuffle), so
+ * every order is equally likely. */
+void shuffle_questions(Question list[], int count)
+{
+    for (int i = count - 1; i > 0; i--) {
+        int j = random_below(i + 1);
+        Question spare = list[i];
+        list[i] = list[j];
+        list[j] = spare;
+    }
+}
+
+/* Shuffle the 4 answers of one question and keep track of the right one. */
+void shuffle_choices(Question *q)
+{
+    for (int i = CHOICES - 1; i > 0; i--) {
+        int j = random_below(i + 1);
+        char spare[TEXT_SIZE];
+        memcpy(spare, q->choice[i], TEXT_SIZE);
+        memcpy(q->choice[i], q->choice[j], TEXT_SIZE);
+        memcpy(q->choice[j], spare, TEXT_SIZE);
+        if (q->correct == i) {
+            q->correct = j;
+        } else if (q->correct == j) {
+            q->correct = i;
+        }
+    }
+}
+
+/* Ask for a whole number between min and max. Enter gives the default. */
+long ask_whole(const char *question, long min, long max, long default_value)
+{
+    char line[100];
+    long value;
+    char extra;
+
+    while (1) {
+        read_line(question, line, sizeof line);
+        if (line[0] == '\0') {
+            return default_value;
+        }
+        if (sscanf(line, "%ld %c", &value, &extra) == 1 && value >= min && value <= max) {
+            return value;
+        }
+        printf("  Please type a whole number from %ld to %ld, or press Enter for %ld.\n",
+               min, max, default_value);
+    }
 }
 
 /* Copy the built-in questions into the list. Returns how many. */
@@ -246,12 +304,25 @@ int main(int argc, char *argv[])
         total = use_builtin(list);
     }
 
-    printf("C quiz: %d question%s\n", total, total == 1 ? "" : "s");
+    int asked = (int)ask_whole("How many questions? (Enter for all): ", 1, total, total);
+    long seed = ask_whole("Seed number (0 or Enter for a new order each time): ", 0, 999999, 0);
+    if (seed == 0) {
+        seed = 1 + (long)(time(NULL) % 999999);
+    }
+    printf("  Seed %ld (type it next time to get the same order).\n", seed);
+    srand((unsigned)seed);
+
+    shuffle_questions(list, total);
+    for (int i = 0; i < asked; i++) {
+        shuffle_choices(&list[i]);
+    }
+
+    printf("\nC quiz: %d question%s\n", asked, asked == 1 ? "" : "s");
     int score = 0;
-    for (int i = 0; i < total; i++) {
-        score += ask_question(i + 1, total, &list[i]);
+    for (int i = 0; i < asked; i++) {
+        score += ask_question(i + 1, asked, &list[i]);
     }
     printf("\nYou got %d out of %d right (%.1f out of 10).\n",
-           score, total, 10.0 * score / total);
+           score, asked, 10.0 * score / asked);
     return 0;
 }
