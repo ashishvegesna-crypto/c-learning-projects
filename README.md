@@ -189,6 +189,26 @@ gcc -std=c17 -Wall -Wextra test_maze.c -o test_maze
 
 It ends with `646 checks, 0 failed.` when all is well.
 
+## Quiz
+
+A multiple choice quiz about C in the terminal, in [`quiz/quiz.c`](quiz/quiz.c).
+
+### Features
+
+- 8 built-in questions with 4 answers each. Type `a`, `b`, `c` or `d` (capitals are fine); anything else is asked again.
+- After each answer the program says whether it was right, and shows the right answer if it was not.
+- At the end it shows the score and a mark out of 10.
+
+### Build and run
+
+```
+cd quiz
+gcc -std=c17 -Wall -Wextra quiz.c -o quiz
+./quiz          # Windows PowerShell: .\quiz.exe
+```
+
+What it uses: a `struct` with an array of answer strings, a `static const` array of structs, `fgets` for safe input and `'a' + i` to turn a number into a letter and back.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):

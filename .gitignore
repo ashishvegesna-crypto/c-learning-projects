@@ -11,5 +11,7 @@ library/test_library.txt
 maze/maze
 maze/test_maze
 maze/test_maze.txt
+quiz/quiz
+quiz/test_quiz
 practice/*
 !practice/*.c
