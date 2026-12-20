@@ -146,6 +146,54 @@ void test_solving(void)
     printf("solving: done\n");
 }
 
+void test_right_hand(void)
+{
+    Maze m;
+    char error[120];
+
+    load_maze("example_maze.txt", &m, error, sizeof error);
+    check(follow_right_hand(&m) == 104, "the right hand walk through example_maze.txt should be 104 steps");
+
+    write_file(TEST_FILE, "#######\n"
+                          "#S    #\n"
+                          "# ### #\n"
+                          "#E    #\n"
+                          "#######\n");
+    load_maze(TEST_FILE, &m, error, sizeof error);
+    check(follow_right_hand(&m) == 10, "the right hand should take the long way round (10 steps)");
+
+    /* E is in a pocket of the right-hand island, but the walk keeps going
+     * round the left-hand island. Breadth-first search still finds E. */
+    write_file(TEST_FILE, "#############\n"
+                          "#S          #\n"
+                          "# ### ##### #\n"
+                          "# ### ##E## #\n"
+                          "# ### ## ## #\n"
+                          "#           #\n"
+                          "#############\n");
+    load_maze(TEST_FILE, &m, error, sizeof error);
+    check(follow_right_hand(&m) == -1, "the right hand should go round in a circle and miss E");
+    int explored;
+    check(solve_maze(&m, &explored) == 13, "breadth-first search should find E in 13 steps");
+
+    write_file(TEST_FILE, "#####\n#S#E#\n#####\n");
+    load_maze(TEST_FILE, &m, error, sizeof error);
+    check(follow_right_hand(&m) == -1, "S shut in by walls should give -1");
+
+    /* With no loops the right hand always gets out, and never in fewer
+     * steps than the shortest way. */
+    int all_out = 1;
+    for (unsigned int seed = 1; seed <= 20; seed++) {
+        srand(seed);
+        make_maze(&m, 21, 41);
+        int hand = follow_right_hand(&m);
+        int shortest = solve_maze(&m, &explored);
+        all_out = all_out && hand >= shortest && shortest > 0;
+    }
+    check(all_out, "the right hand should get out of every maze with no loops");
+    printf("right hand on the wall: done\n");
+}
+
 void test_making(void)
 {
     int sizes[][2] = {{5, 5}, {21, 41}, {41, 79}, {7, 31}, {39, 9}};
@@ -284,6 +332,7 @@ int main(void)
 {
     test_loading();
     test_solving();
+    test_right_hand();
     test_making();
     test_loops();
     test_saving();

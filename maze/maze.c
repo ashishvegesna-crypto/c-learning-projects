@@ -16,7 +16,9 @@
  * then knock down some extra walls so there is more than one way round.
  *
  * The shortest way from S to E is found with a breadth-first search (BFS),
- * explained above solve_maze(), and drawn with dots.
+ * explained above solve_maze(), and drawn with dots. follow_right_hand()
+ * walks the maze the way a person might, with one hand on the wall, to
+ * compare.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra maze.c -o maze
@@ -365,6 +367,59 @@ int solve_maze(Maze *m, int *explored)
     return steps;
 }
 
+/* Walk from S keeping your right hand on the wall, and count the steps.
+ *
+ * Face up to start. At every square try to turn right first, then go
+ * straight on, then turn left, and turn back only at a dead end. In a
+ * maze with no loops this always gets out, because all its walls are
+ * joined into one piece and the walk goes along all of it.
+ *
+ * With loops, some walls can be an "island" that is not joined to the
+ * rest. If E is only beside such an island, the walk goes round and round
+ * without reaching it. The walk has no choices, so if it is ever on the
+ * same square facing the same way as before, it is in a circle and we
+ * stop. (Open rooms wider than one square can also make it spin in a
+ * circle.)
+ *
+ * Returns the number of steps, or -1 if it never reaches E. */
+int follow_right_hand(const Maze *m)
+{
+    static int been[MAX_ROWS][MAX_COLS][4];   /* 1 if already here facing that way */
+    const int dr[4] = {-1, 0, 1, 0};           /* up, right, down, left: clockwise */
+    const int dc[4] = {0, 1, 0, -1};
+    const int turns[4] = {1, 0, 3, 2};         /* right, straight on, left, back */
+
+    memset(been, 0, sizeof been);
+    int r = m->start_r, c = m->start_c;
+    int facing = 0;
+    int steps = 0;
+
+    while (r != m->end_r || c != m->end_c) {
+        if (been[r][c][facing]) {
+            return -1;                        /* been here before, facing the same way */
+        }
+        been[r][c][facing] = 1;
+
+        int moved = 0;
+        for (int t = 0; t < 4 && !moved; t++) {
+            int way = (facing + turns[t]) % 4;    /* + 1 turns right, + 3 turns left */
+            int nr = r + dr[way];
+            int nc = c + dc[way];
+            if (nr >= 0 && nr < m->rows && nc >= 0 && nc < m->cols && m->cell[nr][nc] != WALL) {
+                r = nr;
+                c = nc;
+                facing = way;
+                steps++;
+                moved = 1;
+            }
+        }
+        if (!moved) {
+            return -1;                        /* walls on all four sides */
+        }
+    }
+    return steps;
+}
+
 int main(int argc, char *argv[])
 {
     Maze maze;
@@ -442,6 +497,18 @@ int main(int argc, char *argv[])
         draw_maze(&maze);
         printf("\nThe shortest way is %d step%s (the dots). The search looked at %d of the %d open squares.\n",
                steps, steps == 1 ? "" : "s", explored, count_open(&maze));
+
+        int hand = follow_right_hand(&plain);
+        if (hand == steps) {
+            printf("Keeping your right hand on the wall also takes %d step%s.\n",
+                   hand, hand == 1 ? "" : "s");
+        } else if (hand > 0) {
+            printf("Keeping your right hand on the wall takes %d steps, %d more than the shortest way.\n",
+                   hand, hand - steps);
+        } else {
+            printf("Keeping your right hand on the wall never reaches E: the walk goes round in a\n"
+                   "circle, because E is not beside a wall that is joined to the walls the walk follows.\n");
+        }
     }
 
     if (made) {

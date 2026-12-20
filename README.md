@@ -129,6 +129,7 @@ A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It makes a random maze 
 - Save a random maze to a text file at the end (Enter skips), and read it back later.
 - Read a maze from a text file (choice 2) and draw it, with its size, the number of open squares and where the start and the end are. Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
 - Find the shortest way from `S` to `E` and draw it with dots, with the number of steps and how many squares the search looked at, or say that there is no way through.
+- Walk the maze with your right hand on the wall, the way a person might, and compare its number of steps with the shortest way, or say that the walk goes round in a circle and never reaches `E`.
 
 ### Build and run
 
@@ -149,6 +150,10 @@ Extra openings are added after that. The program looks at every wall that still 
 ### How the shortest way is found
 
 The program uses a breadth-first search. It starts at `S` and first visits every square 1 step away, then every square 2 steps away, and so on, like water spreading out. A queue (first in, first out) keeps the squares in that order. So the first time the search reaches `E`, it has come the shortest way. Each square remembers the square it was reached from, and the program follows those back from `E` to `S` to put the dots on the path.
+
+### Keeping your right hand on the wall
+
+The walk starts at `S` facing up. At every square it turns right if it can, otherwise goes straight on, otherwise turns left, and turns back only at a dead end. In a maze with no loops all the walls are joined into one piece, so this always gets out, but it walks into every dead end on the way and is usually much longer than the shortest way. With loops, some walls can be an island that is not joined to the rest. If `E` is only beside walls the walk does not follow, it goes round and round forever. The walk has no choices to make, so the program remembers each square and the way it was facing, and stops as soon as the walk is back on the same square facing the same way. The breadth-first search does not have this problem, because it does not follow walls at all.
 
 ### The maze file
 
@@ -173,7 +178,7 @@ Try [`example_maze.txt`](maze/example_maze.txt) (start the program from inside t
 
 ### Testing
 
-[`test_maze.c`](maze/test_maze.c) checks reading maze files (a good file, Windows line ends, a short row, and 6 kinds of bad files), the shortest way (including a maze with a short way and a long way round, a maze with no way through, and a way along the very edge), 100 random mazes of 5 sizes (every room open, a wall all the way round, no loops and the end always reachable), that the same seed makes the same maze, extra openings (each opens one square, the outside wall and the crossing squares stay closed, and the shortest way never gets longer), and that a saved maze loads back the same. Like the other tests, it `#include`s `maze.c`, and it uses its own file `test_maze.txt`.
+[`test_maze.c`](maze/test_maze.c) checks reading maze files (a good file, Windows line ends, a short row, and 6 kinds of bad files), the shortest way (including a maze with a short way and a long way round, a maze with no way through, and a way along the very edge), the right hand walk (a long way round, a maze where it goes in a circle round one island while `E` is beside another, and 20 random mazes where it always gets out), 100 random mazes of 5 sizes (every room open, a wall all the way round, no loops and the end always reachable), that the same seed makes the same maze, extra openings (each opens one square, the outside wall and the crossing squares stay closed, and the shortest way never gets longer), and that a saved maze loads back the same. Like the other tests, it `#include`s `maze.c`, and it uses its own file `test_maze.txt`.
 
 ```
 cd maze
@@ -181,7 +186,7 @@ gcc -std=c17 -Wall -Wextra test_maze.c -o test_maze
 ./test_maze     # Windows PowerShell: .\test_maze.exe
 ```
 
-It ends with `632 checks, 0 failed.` when all is well.
+It ends with `638 checks, 0 failed.` when all is well.
 
 ## Practice
 
