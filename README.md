@@ -285,6 +285,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day05_password_check.c`: check the length and kinds of characters (capitals, small letters, digits, symbols) in a sample password and give a score out of 6; never type a real password (the scoring is only a simple example)
 - `day06_string_functions.c`: `strlen`, `strcpy`, `strcat` and `strcmp` written by hand with loops, and checked against `<string.h>`
 - `day08_word_frequency.c`: the most common words in a text file (`./day08_word_frequency story.txt 25` shows the top 25, and no file name means you type lines), ignoring capitals and keeping words like `don't` whole, with a list of structs that grows with `realloc` and is sorted by `qsort` on two fields (most common first, then A to Z)
+- `day10_morse_code.c`: turn text into Morse code (`HELLO` is `.... . .-.. .-.. ---`, with ` / ` between words) and back, and draw how it sounds with `=` for sound and `_` for silence (a dash is 3 units, the gap between words 7); encoding looks the letter up in an array of strings, and decoding walks a binary tree kept in a plain array (start at index 1, a dot goes to `2 * i` and a dash to `2 * i + 1`), showing `?` for a pattern that is not a letter or digit
 
 ### Structs, menus and files
 
