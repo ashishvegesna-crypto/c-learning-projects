@@ -325,6 +325,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day08_postfix.c`: turn a sum such as `(3 + 4) * 2` into postfix (`3 4 + 2 *`) with the shunting yard idea and a stack of signs, then work it out with a stack of numbers, showing both stacks at every step and checking for missing numbers, unclosed brackets, division by zero and answers that are too big
 - `day07_bst.c`: a binary search tree with insert, search (showing the path taken), printing in sorted order and a sideways drawing, using recursion and a `struct` with `left` and `right` pointers
 - `day08_hash_table.c`: a phone book in a hash table of 13 buckets, where the djb2 hash of a name (capitals ignored) picks the bucket and names in the same bucket are chained in a linked list; add, change, find (showing how many entries were looked at) and remove names, and draw every bucket with its chain
+- `day10_expression_tree.c`: turn a sum such as `2 + 3 * (4 - 1)` into a tree with a recursive descent parser (an expression is terms joined by `+` or `-`, a term is factors joined by `*` or `/`, a factor is a number, a bracket or a minus sign, so no table of priorities is needed), draw it sideways, print it as infix, postfix and prefix with three recursive walks, work out its value (a division by zero is reported) and `free` every node; a mistake such as an unclosed bracket, a stray `)` or a sum that ends too soon is reported with its place in the line
 
 ### Text and strings
 
