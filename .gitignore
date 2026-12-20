@@ -13,5 +13,7 @@ maze/test_maze
 maze/test_maze.txt
 quiz/quiz
 quiz/test_quiz
+quiz/quiz_scores.txt
+quiz/test_quiz_scores.txt
 practice/*
 !practice/*.c

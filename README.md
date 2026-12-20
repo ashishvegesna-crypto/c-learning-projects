@@ -201,6 +201,7 @@ A multiple choice quiz about C in the terminal, in [`quiz/quiz.c`](quiz/quiz.c).
 - Choose how many questions to ask (Enter means all of them). The questions are put in a random order and the 4 answers of each are shuffled too, so `a` is not always right.
 - Give a seed number to get the same order again (Enter means a new order each time, and the seed used is always shown).
 - At the end it shows the score and a mark out of 10, then lists each question that was missed with its right answer.
+- Best results: type a name (Enter skips) and the result goes into a table of the best 5, saved in `quiz_scores.txt` and shown with a `<- you` mark. A result is better with a higher share of right answers, or with more questions asked when the share is the same, and an equal older result keeps its place.
 
 ### Build and run
 
@@ -222,9 +223,13 @@ What does the % operator give for 17 % 5?|3|2|3.4|0|b
 
 A question or an answer can be up to 119 characters, and up to 50 questions are used. Try [`questions.txt`](quiz/questions.txt) with `./quiz questions.txt` (start the program from inside the `quiz` folder).
 
+### The score file
+
+`quiz_scores.txt` is made in the folder you run the program from, one result per line as `name|right|asked` (so a `|` typed in a name becomes `-`, and a name is cut at 20 characters). A line with a missing field, a bad number or more right answers than questions is skipped.
+
 ### Testing
 
-[`test_quiz.c`](quiz/test_quiz.c) checks reading one line of the question file (a good line, spaces, a capital letter and a Windows line end, and 8 kinds of bad lines including answers that are too long), loading a file (missing, empty, comments and empty lines, a last line with no line end, the limit on questions, and that `questions.txt` itself loads), the built-in questions, the shuffles (the right answer is still marked after 200 shuffles, every question is kept exactly once, the same seed gives the same order, every question can come first) and that `random_below` stays in range and is fair. Like the other tests, it `#include`s `quiz.c`, and it uses its own file `test_quiz.txt`.
+[`test_quiz.c`](quiz/test_quiz.c) checks reading one line of the question file (a good line, spaces, a capital letter and a Windows line end, and 8 kinds of bad lines including answers that are too long), loading a file (missing, empty, comments and empty lines, a last line with no line end, the limit on questions, and that `questions.txt` itself loads), the built-in questions, the shuffles (the right answer is still marked after 200 shuffles, every question is kept exactly once, the same seed gives the same order, every question can come first) that `random_below` stays in range and is fair, and the best results table (which result is better, the order, the limit of 5, saving and loading, and bad lines in the file). Like the other tests, it `#include`s `quiz.c`, and it uses its own files `test_quiz.txt` and `test_quiz_scores.txt`.
 
 ```
 cd quiz
@@ -232,7 +237,7 @@ gcc -std=c17 -Wall -Wextra test_quiz.c -o test_quiz
 ./test_quiz     # Windows PowerShell: .\test_quiz.exe
 ```
 
-It ends with `29 checks, 0 failed.` when all is well.
+It ends with `43 checks, 0 failed.` when all is well.
 
 ## Practice
 

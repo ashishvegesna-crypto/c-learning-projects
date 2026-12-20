@@ -17,6 +17,7 @@
 #undef main
 
 #define TEST_FILE "test_quiz.txt"
+#define TEST_SCORES "test_quiz_scores.txt"
 
 int checks = 0;
 int failures = 0;
@@ -234,6 +235,51 @@ void test_random_below(void)
     check(fair, "each of 5 numbers comes up about a fifth of the time");
 }
 
+void test_scores(void)
+{
+    Entry table[MAX_SCORES];
+    int count = 0;
+    Entry a = {"Asha", 6, 8}, b = {"Ravi", 8, 8}, c = {"Meena", 3, 4}, d = {"Kiran", 5, 10};
+
+    check(better(&b, &a) && !better(&a, &b), "8 of 8 is better than 6 of 8");
+    check(!better(&c, &a) && better(&c, &d), "3 of 4 is better than 5 of 10 but not than 6 of 8 (75% each, fewer asked)");
+    Entry e = {"X", 8, 8}, f = {"Y", 4, 4};
+    check(better(&e, &f) && !better(&f, &e), "the same share is better with more questions asked");
+
+    check(add_score(table, &count, &a) == 0 && count == 1, "the first result takes place 0");
+    check(add_score(table, &count, &b) == 0 && strcmp(table[0].name, "Ravi") == 0 &&
+          strcmp(table[1].name, "Asha") == 0, "a better result goes to the top");
+    check(add_score(table, &count, &a) == 2 && count == 3, "an equal result goes after the old one");
+    add_score(table, &count, &c);
+    add_score(table, &count, &d);
+    check(count == MAX_SCORES, "the table is full at 5");
+    Entry zero = {"Zed", 0, 8};
+    check(add_score(table, &count, &zero) == -1 && count == MAX_SCORES, "a result below the 5th is not added");
+    Entry top = {"Top", 8, 8};
+    check(add_score(table, &count, &top) == 1 && count == MAX_SCORES, "a new top-equal result pushes the last one out");
+    int sorted = 1;
+    for (int i = 1; i < count; i++) {
+        sorted = sorted && !better(&table[i], &table[i - 1]);
+    }
+    check(sorted, "the table stays best first");
+
+    check(save_scores(TEST_SCORES, table, count), "the table can be saved");
+    Entry again[MAX_SCORES];
+    int n = load_scores(TEST_SCORES, again);
+    int same = n == count;
+    for (int i = 0; i < n && i < count; i++) {
+        same = same && strcmp(again[i].name, table[i].name) == 0 &&
+               again[i].score == table[i].score && again[i].asked == table[i].asked;
+    }
+    check(same, "a saved table loads back the same");
+
+    check(load_scores("no_such_scores.txt", again) == 0, "a missing score file is an empty table");
+    write_file(TEST_SCORES, "Good|3|4\nno bars\n|2|4\nToo|9|4\nNeg|-1|4\nZero|1|0\nText|a|4\nOk|1|2\r\nExtra|1|2|3\n");
+    n = load_scores(TEST_SCORES, again);
+    check(n == 2 && strcmp(again[0].name, "Good") == 0 && strcmp(again[1].name, "Ok") == 0,
+          "bad lines in the score file are skipped (2 good ones left, with a Windows line end)");
+}
+
 int main(void)
 {
     test_parse();
@@ -241,7 +287,9 @@ int main(void)
     test_builtin();
     test_shuffle();
     test_random_below();
+    test_scores();
     remove(TEST_FILE);
+    remove(TEST_SCORES);
 
     printf("%d checks, %d failed.\n", checks, failures);
     return failures == 0 ? 0 : 1;

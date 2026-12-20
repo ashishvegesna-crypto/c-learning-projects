@@ -22,12 +22,21 @@
 #define CHOICES 4
 #define TEXT_SIZE 120            /* longest question or answer, with the \0 */
 #define LINE_SIZE 700
+#define SCORE_FILE "quiz_scores.txt"
+#define MAX_SCORES 5             /* the best 5 are kept */
+#define NAME_SIZE 21
 
 typedef struct {
     char text[TEXT_SIZE];
     char choice[CHOICES][TEXT_SIZE];
     int correct;                 /* 0 to 3: which choice is right */
 } Question;
+
+typedef struct {
+    char name[NAME_SIZE];
+    int score;                   /* questions right */
+    int asked;                   /* questions asked */
+} Entry;
 
 /* The built-in questions, in a form that can be written down simply. */
 typedef struct {
@@ -285,6 +294,128 @@ int load_questions(const char *name, Question list[], int max)
     return count;
 }
 
+/* 1 if a is a better result than b: a higher share of right answers
+ * (score / asked, compared without dividing), and for the same share,
+ * more questions asked. */
+int better(const Entry *a, const Entry *b)
+{
+    long left = (long)a->score * b->asked;
+    long right = (long)b->score * a->asked;
+    if (left != right) {
+        return left > right;
+    }
+    return a->asked > b->asked;
+}
+
+/* Put a result into the table, which is kept best first. A new result
+ * goes after equal ones, so an older result keeps its place. Returns the
+ * place it took (0 is the top), or -1 if it did not make the top
+ * MAX_SCORES. *count is how many entries the table has. */
+int add_score(Entry table[], int *count, const Entry *entry)
+{
+    int place = *count;
+    while (place > 0 && better(entry, &table[place - 1])) {
+        place--;
+    }
+    if (place >= MAX_SCORES) {
+        return -1;
+    }
+    int last = *count < MAX_SCORES ? *count : MAX_SCORES - 1;
+    for (int i = last; i > place; i--) {
+        table[i] = table[i - 1];
+    }
+    table[place] = *entry;
+    if (*count < MAX_SCORES) {
+        (*count)++;
+    }
+    return place;
+}
+
+/* Read the table from a file: name|score|asked per line. A missing file
+ * is an empty table, and a bad line is skipped. */
+int load_scores(const char *file_name, Entry table[])
+{
+    FILE *f = fopen(file_name, "r");
+    int count = 0;
+    if (f == NULL) {
+        return 0;
+    }
+    char line[LINE_SIZE];
+    while (fgets(line, sizeof line, f) != NULL) {
+        Entry e;
+        char *first = strchr(line, '|');
+        if (first == NULL) {
+            continue;
+        }
+        *first = '\0';
+        int score, asked;
+        char extra;
+        if (strlen(line) == 0 || strlen(line) >= NAME_SIZE ||
+            sscanf(first + 1, "%d|%d %c", &score, &asked, &extra) != 2 ||
+            asked < 1 || score < 0 || score > asked) {
+            continue;
+        }
+        snprintf(e.name, NAME_SIZE, "%.*s", NAME_SIZE - 1, line);
+        e.score = score;
+        e.asked = asked;
+        add_score(table, &count, &e);
+    }
+    fclose(f);
+    return count;
+}
+
+/* Returns 1 if the whole file was written. */
+int save_scores(const char *file_name, const Entry table[], int count)
+{
+    FILE *f = fopen(file_name, "w");
+    if (f == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < count; i++) {
+        fprintf(f, "%s|%d|%d\n", table[i].name, table[i].score, table[i].asked);
+    }
+    return fclose(f) == 0;
+}
+
+void show_scores(const Entry table[], int count, int highlight)
+{
+    printf("\nBest results:\n");
+    for (int i = 0; i < count; i++) {
+        printf("  %d. %-20s %d of %d (%.0f%%)%s\n", i + 1, table[i].name, table[i].score,
+               table[i].asked, 100.0 * table[i].score / table[i].asked,
+               i == highlight ? "  <- you" : "");
+    }
+}
+
+/* Ask for a name and put the result in the saved table. Enter skips it. */
+void record_score(int score, int asked)
+{
+    char name[100];
+    read_line("\nYour name for the best results (Enter to skip): ", name, sizeof name);
+    trim(name);
+    for (char *p = name; *p != '\0'; p++) {
+        if (*p == '|') {
+            *p = '-';            /* | splits the fields in the file */
+        }
+    }
+    if (name[0] == '\0') {
+        return;
+    }
+    Entry table[MAX_SCORES], entry;
+    int count = load_scores(SCORE_FILE, table);
+    snprintf(entry.name, NAME_SIZE, "%.*s", NAME_SIZE - 1, name);   /* a long name is cut */
+    entry.score = score;
+    entry.asked = asked;
+    int place = add_score(table, &count, &entry);
+    if (!save_scores(SCORE_FILE, table, count)) {
+        printf("  Could not save %s.\n", SCORE_FILE);
+    }
+    show_scores(table, count, place);
+    if (place < 0) {
+        printf("  This result is not in the best %d.\n", MAX_SCORES);
+    }
+}
+
 int main(int argc, char *argv[])
 {
     static Question list[MAX_QUESTIONS];
@@ -336,5 +467,6 @@ int main(int argc, char *argv[])
             printf("  Question %d: %s\n    Answer: %s\n", missed[m] + 1, q->text, q->choice[q->correct]);
         }
     }
+    record_score(score, asked);
     return 0;
 }
