@@ -311,6 +311,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_binary_search.c`: binary search in a sorted list of up to 20 numbers, showing every step
 - `day04_matrix_add.c`: add two matrices of up to 5 x 5 numbers with 2D arrays and nested loops, and print them as tables
 - `day04_matrix_multiply.c`: multiply two matrices of up to 4 x 4 numbers with three nested loops
+- `day10_determinant.c`: the determinant of a matrix (type one up to 5 x 5, a random one up to 10 x 10 with a seed, or a singular example) found two ways and counted in multiplications: cofactor expansion along the top row with recursion on smaller matrices copied out of a `struct`, which grows like n! (2634477 multiplications for one 10 x 10 matrix), and Gaussian elimination with the biggest number in the column as pivot and a sign flip for each row swap, which grows like n^3 (340 for the same matrix); it checks that the two agree and says when the matrix is singular (determinant 0)
 - `day05_stack.c`: a stack of up to 8 numbers built on an array inside a `struct`, with push, pop and show, passing a pointer to the struct and checking for a full or empty stack
 - `day06_sort_compare.c`: selection sort and insertion sort on the same list, showing every step and counting the comparisons
 - `day07_merge_sort.c`: merge sort with recursion, showing every split and merge for up to 16 typed numbers, and counting comparisons on up to 20000 random numbers against insertion sort, with a helper array from `malloc`
