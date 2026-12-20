@@ -200,7 +200,7 @@ A multiple choice quiz about C in the terminal, in [`quiz/quiz.c`](quiz/quiz.c).
 - Read the questions from a text file instead (`./quiz questions.txt`). A bad line is skipped and the program says which line and what is wrong; a missing or empty file is reported and the program stops.
 - Choose how many questions to ask (Enter means all of them). The questions are put in a random order and the 4 answers of each are shuffled too, so `a` is not always right.
 - Give a seed number to get the same order again (Enter means a new order each time, and the seed used is always shown).
-- At the end it shows the score and a mark out of 10.
+- At the end it shows the score and a mark out of 10, then lists each question that was missed with its right answer.
 
 ### Build and run
 

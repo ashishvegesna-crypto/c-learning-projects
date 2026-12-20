@@ -319,10 +319,22 @@ int main(int argc, char *argv[])
 
     printf("\nC quiz: %d question%s\n", asked, asked == 1 ? "" : "s");
     int score = 0;
+    int missed[MAX_QUESTIONS], missed_count = 0;
     for (int i = 0; i < asked; i++) {
-        score += ask_question(i + 1, asked, &list[i]);
+        if (ask_question(i + 1, asked, &list[i])) {
+            score++;
+        } else {
+            missed[missed_count++] = i;
+        }
     }
     printf("\nYou got %d out of %d right (%.1f out of 10).\n",
            score, asked, 10.0 * score / asked);
+    if (missed_count > 0) {
+        printf("\nTo look at again:\n");
+        for (int m = 0; m < missed_count; m++) {
+            const Question *q = &list[missed[m]];
+            printf("  Question %d: %s\n    Answer: %s\n", missed[m] + 1, q->text, q->choice[q->correct]);
+        }
+    }
     return 0;
 }
