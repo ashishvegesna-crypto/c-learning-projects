@@ -18,7 +18,7 @@
  * The shortest way from S to E is found with a breadth-first search (BFS),
  * explained above solve_maze(), and drawn with dots. follow_right_hand()
  * walks the maze the way a person might, with one hand on the wall, to
- * compare.
+ * compare. You can also walk it yourself first with w, a, s and d.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra maze.c -o maze
@@ -43,6 +43,10 @@
 #define PATH '.'
 #define DEFAULT_FILE "example_maze.txt"
 #define MIN_SIZE 5
+#define PLAYER '@'
+
+/* What happened when moves were typed, from walk(). */
+typedef enum { WALKED, REACHED_END, HIT_WALL, BAD_LETTER } WalkResult;
 
 typedef struct {
     char cell[MAX_ROWS][MAX_COLS + 1];   /* + 1 for the '\0' at the end of each row */
@@ -420,6 +424,69 @@ int follow_right_hand(const Maze *m)
     return steps;
 }
 
+/* Move the player from (*r, *c) by each letter in moves: w up, a left,
+ * s down, d right (capitals too). Spaces are skipped. Each square moved
+ * adds 1 to *steps. Stops early at E, at a wall (the player stays in
+ * front of it) or at a letter that is not a move. */
+WalkResult walk(const Maze *m, int *r, int *c, const char *moves, int *steps)
+{
+    for (int i = 0; moves[i] != '\0'; i++) {
+        int dr = 0, dc = 0;
+        switch (moves[i]) {
+        case 'w': case 'W': dr = -1; break;
+        case 's': case 'S': dr = 1; break;
+        case 'a': case 'A': dc = -1; break;
+        case 'd': case 'D': dc = 1; break;
+        case ' ': continue;
+        default: return BAD_LETTER;
+        }
+        int nr = *r + dr, nc = *c + dc;
+        if (nr < 0 || nr >= m->rows || nc < 0 || nc >= m->cols || m->cell[nr][nc] == WALL) {
+            return HIT_WALL;
+        }
+        *r = nr;
+        *c = nc;
+        (*steps)++;
+        if (nr == m->end_r && nc == m->end_c) {
+            return REACHED_END;
+        }
+    }
+    return WALKED;
+}
+
+/* Let the player walk from S to E. Returns their number of steps, or -1
+ * if they gave up. */
+int play_maze(const Maze *m)
+{
+    Maze view;
+    char line[100];
+    int r = m->start_r, c = m->start_c;
+    int steps = 0;
+
+    printf("\nYou are the %c. Move with w (up), a (left), s (down) and d (right).\n"
+           "Type several at once (ddds) and press Enter. Type q to give up.\n", PLAYER);
+    while (1) {
+        view = *m;
+        view.cell[r][c] = PLAYER;
+        draw_maze(&view);
+        printf("Steps so far: %d\n", steps);
+        read_line("Moves: ", line, sizeof line);
+        if (line[0] == 'q' || line[0] == 'Q') {
+            return -1;
+        }
+        WalkResult result = walk(m, &r, &c, line, &steps);
+        if (result == REACHED_END) {
+            printf("\nYou got out in %d step%s!\n", steps, steps == 1 ? "" : "s");
+            return steps;
+        }
+        if (result == HIT_WALL) {
+            printf("  Bump! A wall is in the way, so you stopped in front of it.\n");
+        } else if (result == BAD_LETTER) {
+            printf("  Use only w, a, s and d (or q to give up). You stopped at the first other letter.\n");
+        }
+    }
+}
+
 int main(int argc, char *argv[])
 {
     Maze maze;
@@ -488,6 +555,14 @@ int main(int argc, char *argv[])
     printf("Start S at row %d, column %d. End E at row %d, column %d.\n",
            maze.start_r + 1, maze.start_c + 1, maze.end_r + 1, maze.end_c + 1);
 
+    int played = -1;
+    if (ask_size("\nWalk through it yourself first? (1 = yes, Enter = no): ", 0, 1, 0, 0) == 1) {
+        played = play_maze(&plain);
+        if (played < 0) {
+            printf("You gave up. Here is the way out.\n");
+        }
+    }
+
     int explored;
     int steps = solve_maze(&maze, &explored);
     if (steps < 0) {
@@ -497,6 +572,12 @@ int main(int argc, char *argv[])
         draw_maze(&maze);
         printf("\nThe shortest way is %d step%s (the dots). The search looked at %d of the %d open squares.\n",
                steps, steps == 1 ? "" : "s", explored, count_open(&maze));
+
+        if (played == steps) {
+            printf("You found the shortest way!\n");
+        } else if (played > steps) {
+            printf("You took %d steps, %d more than the shortest way.\n", played, played - steps);
+        }
 
         int hand = follow_right_hand(&plain);
         if (hand == steps) {

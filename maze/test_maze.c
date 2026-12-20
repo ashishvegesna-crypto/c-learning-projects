@@ -194,6 +194,45 @@ void test_right_hand(void)
     printf("right hand on the wall: done\n");
 }
 
+void test_walking(void)
+{
+    Maze m;
+    char error[120];
+    int r, c, steps;
+
+    write_file(TEST_FILE, "#######\n"
+                          "#S    #\n"
+                          "# ### #\n"
+                          "#E    #\n"
+                          "#######\n");
+    load_maze(TEST_FILE, &m, error, sizeof error);
+
+    r = m.start_r, c = m.start_c, steps = 0;
+    check(walk(&m, &r, &c, "dd", &steps) == WALKED && r == 1 && c == 3 && steps == 2,
+          "dd should move 2 squares right");
+    check(walk(&m, &r, &c, "s", &steps) == HIT_WALL && r == 1 && c == 3 && steps == 2,
+          "walking into a wall should stop in front of it and add no step");
+    check(walk(&m, &r, &c, "A a", &steps) == WALKED && c == 1 && steps == 4,
+          "capitals and spaces should work");
+    check(walk(&m, &r, &c, "sx", &steps) == BAD_LETTER && r == 2 && steps == 5,
+          "a letter that is not a move should stop there, after the moves before it");
+    check(walk(&m, &r, &c, "sdd", &steps) == REACHED_END && r == 3 && c == 1 && steps == 6,
+          "reaching E should stop the walk, even with moves left over");
+
+    r = m.start_r, c = m.start_c, steps = 0;
+    check(walk(&m, &r, &c, "dddddsss", &steps) == HIT_WALL && r == 1 && c == 5 && steps == 4,
+          "a wall should stop the moves after it too");
+
+    write_file(TEST_FILE, "S  \n## \nE  \n");
+    load_maze(TEST_FILE, &m, error, sizeof error);
+    r = m.start_r, c = m.start_c, steps = 0;
+    check(walk(&m, &r, &c, "w", &steps) == HIT_WALL && r == 0 && c == 0,
+          "the edge of the maze should work like a wall");
+    check(walk(&m, &r, &c, "ddssaa", &steps) == REACHED_END && steps == 6,
+          "the way along the edge should reach E in 6 steps");
+    printf("walking: done\n");
+}
+
 void test_making(void)
 {
     int sizes[][2] = {{5, 5}, {21, 41}, {41, 79}, {7, 31}, {39, 9}};
@@ -333,6 +372,7 @@ int main(void)
     test_loading();
     test_solving();
     test_right_hand();
+    test_walking();
     test_making();
     test_loops();
     test_saving();
