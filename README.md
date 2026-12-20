@@ -278,6 +278,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 
 ### Text and strings
 
+- `day10_string_search.c`: find a word in a text (up to 2000 letters) two ways and count the letter comparisons: the plain way that slides the word along one place at a time, and Knuth-Morris-Pratt, which never goes back in the text because a `fail` table says how much of the word is still matched after a miss (`abcabd` gives `0 0 0 1 2 0`); it lists every place found, overlapping ones too, draws `^` under the first match, checks that both agree, and has a worst case (44130 comparisons against 2971)
 - `day04_text_counter.c`: count vowels, consonants, digits, spaces and other characters in a line of text with `<ctype.h>`, then reverse it
 - `day05_word_count.c`: count the characters (without spaces), words and vowels in a line, and show the longest word and the average word length, using `<ctype.h>` and an `in_word` flag
 - `day05_palindrome.c`: check whether a phrase is a palindrome, ignoring spaces, capitals and punctuation, with two indexes moving towards each other and `<ctype.h>` (`day03_palindrome.c` does numbers)
