@@ -234,6 +234,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day06_bits.c`: `&`, `|`, `^`, `~` shown in binary, and how to set, clear and flip one bit with a mask
 - `day08_permissions.c`: Linux file permissions as 9 bit flags in an `enum`, typed as octal (`754`) or letters (`rwxr-xr--`) and changed like the `chmod` command (`u+x`, `go-w`, `a=r`), turning bits on with `|`, off with `& ~` and testing them with `&`, and showing the bits in groups of 3
 - `day09_float_bits.c`: the 32 bits inside a `float`, read through a `union` of a `float`, a `uint32_t` and 4 bytes, split with `>>` and `&` into the sign, exponent and mantissa and rebuilt into the exact value the float holds (0.1 is really 0.100000001490116...), with zero, tiny numbers, infinity and NaN, the byte order of the computer, and why `0.1 + 0.2 == 0.3` cannot be trusted
+- `day10_subsets.c`: every subset of up to 16 numbers typed on one line, found by counting a mask from 0 to `2^n - 1` and taking number i when `(mask >> i) & 1` is 1, used to list the subsets of a short list with their sums, find every subset that adds up to a target and the one with the fewest numbers (counting 1 bits with `mask & (mask - 1)`), and walk the subsets in Gray code order (`mask ^ (mask >> 1)`) so one number goes in or out at each step
 
 ### Money and everyday calculations
 
