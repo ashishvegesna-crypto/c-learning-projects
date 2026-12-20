@@ -124,6 +124,7 @@ A maze in the terminal, in [`maze/maze.c`](maze/maze.c). It makes a random maze 
 ### Features
 
 - Make a random maze (choice 1, the default) of any odd size from 5 x 5 to 41 x 79 (Enter means 21 rows and 41 columns). The start is at the top left and the end at the bottom right, and there is exactly one way between any two squares.
+- Ask for extra openings (0 to 30 percent, Enter means none) to knock down some of the walls left between rooms, so the maze has loops and more than one way from `S` to `E`. The program says how many walls were knocked down.
 - Give a seed number to get the same maze again (Enter means a new maze each time, and the seed used is always shown).
 - Save a random maze to a text file at the end (Enter skips), and read it back later.
 - Read a maze from a text file (choice 2) and draw it, with its size, the number of open squares and where the start and the end are. Give the file name when starting the program (`./maze my_maze.txt`), or type it when asked (Enter means `example_maze.txt`).
@@ -142,6 +143,8 @@ What it uses: a 2D array of `char` inside a `struct`, `fgets` to read the file l
 ### How a random maze is made
 
 The squares at odd rows and odd columns are rooms, and every square between them starts as a wall. From a room, the program picks a direction at random. If the room two squares that way has not been visited yet, it knocks down the wall in between and carries on from that room with a recursive call. When a room has no unvisited rooms next to it, the call returns, so the program goes back to the room before and tries its other directions. This is called recursive backtracking. Every room is reached once and no wall is knocked down into a room that is already open, so the maze has no loops.
+
+Extra openings are added after that. The program looks at every wall that still stands between two rooms (on a room row between a room on the left and right, or on a room column between a room above and below) and knocks it down with the chance you chose. The squares where wall rows and wall columns cross are never opened, so the maze still looks like a maze, and with 0 percent no random numbers are used, so a seed makes exactly the same maze as before.
 
 ### How the shortest way is found
 
@@ -170,7 +173,7 @@ Try [`example_maze.txt`](maze/example_maze.txt) (start the program from inside t
 
 ### Testing
 
-[`test_maze.c`](maze/test_maze.c) checks reading maze files (a good file, Windows line ends, a short row, and 6 kinds of bad files), the shortest way (including a maze with a short way and a long way round, a maze with no way through, and a way along the very edge), 100 random mazes of 5 sizes (every room open, a wall all the way round, no loops and the end always reachable), that the same seed makes the same maze, and that a saved maze loads back the same. Like the other tests, it `#include`s `maze.c`, and it uses its own file `test_maze.txt`.
+[`test_maze.c`](maze/test_maze.c) checks reading maze files (a good file, Windows line ends, a short row, and 6 kinds of bad files), the shortest way (including a maze with a short way and a long way round, a maze with no way through, and a way along the very edge), 100 random mazes of 5 sizes (every room open, a wall all the way round, no loops and the end always reachable), that the same seed makes the same maze, extra openings (each opens one square, the outside wall and the crossing squares stay closed, and the shortest way never gets longer), and that a saved maze loads back the same. Like the other tests, it `#include`s `maze.c`, and it uses its own file `test_maze.txt`.
 
 ```
 cd maze
@@ -178,7 +181,7 @@ gcc -std=c17 -Wall -Wextra test_maze.c -o test_maze
 ./test_maze     # Windows PowerShell: .\test_maze.exe
 ```
 
-It ends with `529 checks, 0 failed.` when all is well.
+It ends with `632 checks, 0 failed.` when all is well.
 
 ## Practice
 

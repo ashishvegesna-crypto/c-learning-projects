@@ -206,6 +206,62 @@ void test_making(void)
     printf("making mazes: done\n");
 }
 
+void test_loops(void)
+{
+    int fewer_steps = 0;
+    for (unsigned int seed = 1; seed <= 20; seed++) {
+        Maze plain, loops;
+        int explored;
+        srand(seed);
+        make_maze(&plain, 21, 41);
+        srand(seed);
+        make_maze(&loops, 21, 41);
+        int knocked = add_loops(&loops, 20);
+
+        check(knocked > 0, "20 percent extra openings should knock down some walls");
+        check(count_open(&loops) == count_open(&plain) + knocked,
+              "each knocked-down wall should open exactly one square");
+        int crossings_kept = 1;
+        for (int r = 0; r < 21; r += 2) {
+            for (int c = 0; c < 41; c += 2) {
+                if (loops.cell[r][c] != WALL) {
+                    crossings_kept = 0;
+                }
+            }
+        }
+        check(crossings_kept, "squares where wall rows and columns cross should stay walls");
+        int border_closed = 1;
+        for (int c = 0; c < 41; c++) {
+            border_closed = border_closed && loops.cell[0][c] == WALL && loops.cell[20][c] == WALL;
+        }
+        check(border_closed, "loops should not open the outside wall");
+
+        int plain_steps = solve_maze(&plain, &explored);
+        int loop_steps = solve_maze(&loops, &explored);
+        check(loop_steps > 0 && loop_steps <= plain_steps,
+              "more openings can only make the shortest way shorter or the same");
+        fewer_steps += loop_steps < plain_steps;
+    }
+    check(fewer_steps > 0, "loops should make the shortest way shorter in some mazes");
+
+    /* 0 percent changes nothing and uses no random numbers, so the next
+     * maze from the same seed is the same as without asking for loops. */
+    Maze a, b;
+    srand(3);
+    make_maze(&a, 15, 15);
+    check(add_loops(&a, 0) == 0, "0 percent should knock down no walls");
+    make_maze(&a, 15, 15);
+    srand(3);
+    make_maze(&b, 15, 15);
+    make_maze(&b, 15, 15);
+    int same = 1;
+    for (int r = 0; r < 15; r++) {
+        same = same && strcmp(a.cell[r], b.cell[r]) == 0;
+    }
+    check(same, "0 percent should not use up any random numbers");
+    printf("loops: done\n");
+}
+
 void test_saving(void)
 {
     Maze m, back;
@@ -229,6 +285,7 @@ int main(void)
     test_loading();
     test_solving();
     test_making();
+    test_loops();
     test_saving();
     remove(TEST_FILE);
 

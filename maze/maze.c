@@ -12,7 +12,8 @@
  * from the end of a line do not matter.
  *
  * A random maze is made with "recursive backtracking", explained above
- * carve(), and can be saved to a file in the same form.
+ * carve(), and can be saved to a file in the same form. add_loops() can
+ * then knock down some extra walls so there is more than one way round.
  *
  * The shortest way from S to E is found with a breadth-first search (BFS),
  * explained above solve_maze(), and drawn with dots.
@@ -253,6 +254,36 @@ void make_maze(Maze *m, int rows, int cols)
     m->cell[m->end_r][m->end_c] = 'E';
 }
 
+/* Knock down some of the walls left between two rooms, so the maze gets
+ * loops and there can be more than one way from S to E. Each such wall
+ * is knocked down with a chance of percent in 100. Returns how many were
+ * knocked down. With percent 0, rand() is never called, so a seed still
+ * makes the same maze as without loops. */
+int add_loops(Maze *m, int percent)
+{
+    int knocked = 0;
+    if (percent <= 0) {
+        return 0;
+    }
+    for (int r = 1; r < m->rows - 1; r++) {
+        for (int c = 1; c < m->cols - 1; c++) {
+            if (m->cell[r][c] != WALL) {
+                continue;
+            }
+            /* A wall between rooms: on a room row between two rooms on the
+             * left and right, or on a room column between two above and below.
+             * The squares where wall rows and wall columns cross are kept. */
+            int across = r % 2 == 1 && c % 2 == 0;
+            int up_down = r % 2 == 0 && c % 2 == 1;
+            if ((across || up_down) && rand() % 100 < percent) {
+                m->cell[r][c] = OPEN;
+                knocked++;
+            }
+        }
+    }
+    return knocked;
+}
+
 /* Save the maze in the same form load_maze() reads. Returns 1 if it worked. */
 int save_maze(const Maze *m, const char *name)
 {
@@ -371,9 +402,16 @@ int main(int argc, char *argv[])
                 }
                 printf("  Please type a whole number from 0 up, or press Enter.\n");
             }
+            int percent = ask_size("Extra openings for loops, in percent (0 to 30, Enter for 0): ",
+                                   0, 30, 0, 0);
             printf("Seed: %u (type it again to get the same maze)\n", seed);
             srand(seed);
             make_maze(&maze, rows, cols);
+            int knocked = add_loops(&maze, percent);
+            if (percent > 0) {
+                printf("%d extra wall%s knocked down, so there are loops.\n",
+                       knocked, knocked == 1 ? "" : "s");
+            }
             made = 1;
         } else {
             while (1) {
