@@ -197,6 +197,7 @@ A multiple choice quiz about C in the terminal, in [`quiz/quiz.c`](quiz/quiz.c).
 
 - 8 built-in questions with 4 answers each. Type `a`, `b`, `c` or `d` (capitals are fine); anything else is asked again.
 - After each answer the program says whether it was right, and shows the right answer if it was not.
+- Read the questions from a text file instead (`./quiz questions.txt`). A bad line is skipped and the program says which line and what is wrong; a missing or empty file is reported and the program stops.
 - At the end it shows the score and a mark out of 10.
 
 ### Build and run
@@ -207,7 +208,17 @@ gcc -std=c17 -Wall -Wextra quiz.c -o quiz
 ./quiz          # Windows PowerShell: .\quiz.exe
 ```
 
-What it uses: a `struct` with an array of answer strings, a `static const` array of structs, `fgets` for safe input and `'a' + i` to turn a number into a letter and back.
+What it uses: a `struct` with an array of answer strings, a `static const` array of structs, `fgets` for safe input, `'a' + i` to turn a number into a letter and back, and `fopen` / `fgets` with `strchr` to split each line of the question file at its `|` signs.
+
+### The question file
+
+Each line is one question, with the question, the 4 answers and the letter of the right answer split by `|` (so `|` cannot be used inside a question). Lines starting with `#` and empty lines are ignored, and spaces round each part are removed:
+
+```
+What does the % operator give for 17 % 5?|3|2|3.4|0|b
+```
+
+A question or an answer can be up to 119 characters, and up to 50 questions are used. Try [`questions.txt`](quiz/questions.txt) with `./quiz questions.txt` (start the program from inside the `quiz` folder).
 
 ## Practice
 

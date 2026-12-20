@@ -1,0 +1,8 @@
+# Quiz questions: question|answer a|answer b|answer c|answer d|letter of the right answer
+# Empty lines and lines starting with # are ignored.
+What does the % operator give for 17 % 5?|3|2|3.4|0|b
+Which keyword stops a loop at once?|continue|exit|break|return|c
+What is the first index of an array in C?|0|1|-1|It depends|a
+How many bytes does "hi" take as a C string?|2|3|4|1|b
+Which function frees memory from malloc?|delete|release|remove|free|d
+What does ++x do?|Adds 1 to x first, then uses it|Uses x, then adds 1|Doubles x|Makes x positive|a
