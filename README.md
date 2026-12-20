@@ -212,6 +212,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 - `day04_armstrong_perfect.c`: check whether a number is an Armstrong number or a perfect number, and list both kinds up to it (up to 100000), using `%`, `/` and a loop instead of the maths library
 - `day04_roman_numerals.c`: convert 1 to 3999 to Roman numerals and back, using a table of values and a check that the numeral is written correctly
 - `day04_collatz.c`: the Collatz sequence (halve if even, triple plus one if odd) with its step count and highest value, and the longest sequence up to your number (up to 1000000), using `unsigned long long`
+- `day09_big_numbers.c`: numbers too big for `long long`, kept as arrays of digits stored backwards (`digit[0]` is the ones), to add and multiply numbers of up to 100 digits the way it is done on paper, and to work out factorials up to 1000! (2568 digits) and powers of 2 up to 2^9000, printed with commas and checked against `unsigned long long` for 2! to 20!
 - `day04_pascal_triangle.c`: Pascal's triangle of up to 15 rows stored in a 2D array and centred with `%*s`
 - `day03_time_converter.c`: turn seconds into hours, minutes and seconds with `/` and `%`
 - `day04_unit_converter.c`: menu to convert length (km, m, cm, mile, foot, inch) and weight (kg, g, pound, ounce), using a struct and an array of structs
