@@ -252,6 +252,7 @@ A small text adventure in the terminal, in [`adventure/adventure.c`](adventure/a
 - The computer lab is locked. Going through its door with the lab key unlocks it, and it stays open after that.
 - The invigilator lets you into the exam hall only with the hall ticket, the ID card and the pen, and says which of them you are missing.
 - A clock in the prompt (`[8:42] >`) goes on by one minute for every move, take and drop (looking around is free). You are warned at 8:50, and at 9:00 the exam starts without you. If you make it, the game says how many minutes you had to spare.
+- `save` keeps the game in `adventure_save.txt` (or the file you name, such as `save before_lab.txt`) and `load` brings it back, at no cost in minutes (see below).
 - `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals and extra spaces do not matter, and a word the game does not know is named in the answer.
 - At the end it says how many times you moved and how many of the places you saw.
 
@@ -263,7 +264,23 @@ gcc -std=c17 -Wall -Wextra adventure.c -o adventure
 ./adventure     # Windows PowerShell: .\adventure.exe
 ```
 
-What it uses: an `enum` for the 4 directions (with `DIRECTIONS` at the end as the count), an array of `struct`s for the rooms set up with designated initialisers (`[LIBRARY] = {...}`), where each room's `exit[4]` holds the number of the room that way or `NO_EXIT`, so a move is `room = ROOM[room].exit[direction]`, a second `enum` for the commands, an array of item structs where `item_at[item]` is the room each one is in or `CARRIED`, a third `enum` for whether the game is still going, won or lost, the time kept as minutes after midnight and printed with `%d:%02d`, and a parser that splits a line into its first word and the rest in small letters with `isspace` and `tolower`.
+What it uses: an `enum` for the 4 directions (with `DIRECTIONS` at the end as the count), an array of `struct`s for the rooms set up with designated initialisers (`[LIBRARY] = {...}`), where each room's `exit[4]` holds the number of the room that way or `NO_EXIT`, so a move is `room = ROOM[room].exit[direction]`, a second `enum` for the commands, an array of item structs where `item_at[item]` is the room each one is in or `CARRIED`, a third `enum` for whether the game is still going, won or lost, the time kept as minutes after midnight and printed with `%d:%02d`, and a parser that splits a line into its first word and the rest in small letters with `isspace` and `tolower` (keeping a copy of the rest with its capitals for file names), and `fprintf` / `fgets` with `strtol` to save and load a game.
+
+### The saved game
+
+The file is made in the folder you run the program from. It is plain text with one value on each line:
+
+```
+# Adventure: a saved game
+room 2
+clock 514
+moves 2
+lab_open 0
+visited 1110000
+items -2 -2 4 5 2
+```
+
+The rooms are numbered from 0 (your hostel room, the corridor, the canteen, the staircase, the library, the computer lab and the exam hall), and `clock` is the time in minutes after midnight (514 is 8:34). `visited` has a 0 or 1 for each room, and `items` gives the room of the ID card, lab key, pen, hall ticket and coffee, with -2 for a thing you carry. Lines starting with `#` and empty lines are ignored, and Windows line ends are fine. The whole file is read into a spare game first. If a line is missing, has a wrong value (such as a time after 8:59, more than 3 things carried or a game already in the exam hall) or is not part of a saved game, the program says which line is wrong and the game goes on as it was.
 
 ## Practice
 

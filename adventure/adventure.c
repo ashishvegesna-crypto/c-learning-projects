@@ -15,17 +15,24 @@
  * CARRIED when the player has it. Taking and dropping only change that
  * number, so nothing is ever copied or moved in memory.
  *
+ * "save" writes the game to a text file (adventure_save.txt unless
+ * another name is given) and "load" reads it back. Everything about the
+ * game is in one struct, so loading fills a spare Game first and copies
+ * it over the real one only if the whole file was right.
+ *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra adventure.c -o adventure
  *     ./adventure               (Windows PowerShell: .\adventure.exe)
  */
 
 #include <stdio.h>
-#include <string.h>   /* strchr, strcspn, strcmp, strlen */
+#include <stdlib.h>   /* strtol */
+#include <string.h>   /* strchr, strcspn, strcmp, strlen, strncmp */
 #include <ctype.h>    /* tolower, isspace */
 
 #define LINE_SIZE 200
 #define WORD_SIZE 40
+#define SAVE_FILE "adventure_save.txt"
 #define NO_EXIT (-1)
 #define CARRIED (-2)             /* item_at[] of an item the player has */
 #define MAX_CARRY 3
@@ -123,13 +130,14 @@ typedef struct {
 
 typedef enum {
     CMD_EMPTY, CMD_GO, CMD_LOOK, CMD_TAKE, CMD_DROP, CMD_EXAMINE,
-    CMD_INVENTORY, CMD_HELP, CMD_QUIT, CMD_UNKNOWN
+    CMD_INVENTORY, CMD_SAVE, CMD_LOAD, CMD_HELP, CMD_QUIT, CMD_UNKNOWN
 } Verb;
 
 typedef struct {
     Verb verb;
     char word[WORD_SIZE];        /* the first word as typed (small letters) */
     char noun[WORD_SIZE];        /* the rest of the line, such as "north" */
+    char typed[WORD_SIZE];       /* the rest with its capitals kept (a file name) */
 } Command;
 
 /* Read one line. Returns 0 if the input has ended. */
@@ -164,8 +172,9 @@ int direction_from_word(const char *word)
 }
 
 /* Split a line into the first word and the rest, in small letters, with
- * extra spaces removed: "  Go   NORTH " gives "go" and "north". */
-void split_words(const char *line, char *first, char *rest)
+ * extra spaces removed: "  Go   NORTH " gives "go" and "north". typed
+ * gets the rest too, but with its capitals kept. */
+void split_words(const char *line, char *first, char *rest, char *typed)
 {
     int f = 0, r = 0;
     int word = 0;                /* which word we are in: 0 none yet, 1, 2... */
@@ -179,6 +188,7 @@ void split_words(const char *line, char *first, char *rest)
             word++;
             in_word = 1;
             if (word > 2 && r < WORD_SIZE - 1) {
+                typed[r] = ' ';
                 rest[r++] = ' ';     /* one space between words of the rest */
             }
         }
@@ -186,17 +196,19 @@ void split_words(const char *line, char *first, char *rest)
         if (word == 1 && f < WORD_SIZE - 1) {
             first[f++] = ch;
         } else if (word > 1 && r < WORD_SIZE - 1) {
+            typed[r] = *p;
             rest[r++] = ch;
         }
     }
     first[f] = '\0';
     rest[r] = '\0';
+    typed[r] = '\0';
 }
 
 /* Turn a typed line into a command. */
 void parse_command(const char *line, Command *cmd)
 {
-    split_words(line, cmd->word, cmd->noun);
+    split_words(line, cmd->word, cmd->noun, cmd->typed);
     const char *w = cmd->word;
 
     if (w[0] == '\0') {
@@ -217,6 +229,10 @@ void parse_command(const char *line, Command *cmd)
         cmd->verb = CMD_EXAMINE;
     } else if (strcmp(w, "inventory") == 0 || strcmp(w, "i") == 0) {
         cmd->verb = CMD_INVENTORY;
+    } else if (strcmp(w, "save") == 0) {
+        cmd->verb = CMD_SAVE;
+    } else if (strcmp(w, "load") == 0) {
+        cmd->verb = CMD_LOAD;
     } else if (strcmp(w, "help") == 0 || strcmp(w, "?") == 0) {
         cmd->verb = CMD_HELP;
     } else if (strcmp(w, "quit") == 0 || strcmp(w, "q") == 0) {
@@ -458,6 +474,164 @@ void show_inventory(const Game *g)
     }
 }
 
+/* Write the game to a text file, one value per line:
+ *     room 4
+ *     clock 517
+ *     moves 6
+ *     lab_open 1
+ *     visited 1100100     (one 0 or 1 for each room)
+ *     items -2 2 4 5 2    (a room number for each item, -2 if carried)
+ * Returns 1 if it worked. */
+int save_game(const Game *g, const char *file_name)
+{
+    FILE *f = fopen(file_name, "w");
+    if (f == NULL) {
+        return 0;
+    }
+    fprintf(f, "# Adventure: a saved game\n");
+    fprintf(f, "room %d\n", g->room);
+    fprintf(f, "clock %d\n", g->clock);
+    fprintf(f, "moves %d\n", g->moves);
+    fprintf(f, "lab_open %d\n", g->lab_open);
+    fprintf(f, "visited ");
+    for (int r = 0; r < ROOMS; r++) {
+        fputc(g->visited[r] ? '1' : '0', f);
+    }
+    fprintf(f, "\nitems");
+    for (int i = 0; i < ITEMS; i++) {
+        fprintf(f, " %d", g->item_at[i]);
+    }
+    fprintf(f, "\n");
+    return fclose(f) == 0;
+}
+
+/* Read a whole number from text and move past it. Returns 0 if there
+ * is no number there or it is outside low..high. */
+int read_number(const char **text, int low, int high, int *value)
+{
+    char *end;
+    long v = strtol(*text, &end, 10);
+    if (end == *text || v < low || v > high) {
+        return 0;
+    }
+    *value = (int)v;
+    *text = end;
+    return 1;
+}
+
+/* Is there nothing but spaces left? */
+int only_spaces(const char *text)
+{
+    while (*text == ' ' || *text == '\t') {
+        text++;
+    }
+    return *text == '\0';
+}
+
+/* Read one "name value" line into the game. Returns 1 if it was right,
+ * and sets which bit of *found it filled. */
+int load_line(const char *line, Game *g, int *found, char *error, size_t size)
+{
+    enum { F_ROOM = 1, F_CLOCK = 2, F_MOVES = 4, F_LAB = 8, F_VISITED = 16, F_ITEMS = 32 };
+    const char *p;
+    int ok = 1;
+
+    if (strncmp(line, "room ", 5) == 0) {
+        p = line + 5;
+        ok = read_number(&p, 0, ROOMS - 1, &g->room);
+        *found |= F_ROOM;
+    } else if (strncmp(line, "clock ", 6) == 0) {
+        p = line + 6;
+        ok = read_number(&p, START_TIME, EXAM_TIME - 1, &g->clock);
+        *found |= F_CLOCK;
+    } else if (strncmp(line, "moves ", 6) == 0) {
+        p = line + 6;
+        ok = read_number(&p, 0, EXAM_TIME - START_TIME, &g->moves);
+        *found |= F_MOVES;
+    } else if (strncmp(line, "lab_open ", 9) == 0) {
+        p = line + 9;
+        ok = read_number(&p, 0, 1, &g->lab_open);
+        *found |= F_LAB;
+    } else if (strncmp(line, "visited ", 8) == 0) {
+        p = line + 8;
+        for (int r = 0; r < ROOMS && ok; r++) {
+            if (p[r] != '0' && p[r] != '1') {
+                ok = 0;
+            } else {
+                g->visited[r] = p[r] - '0';
+            }
+        }
+        if (ok) {
+            p += ROOMS;
+        }
+        *found |= F_VISITED;
+    } else if (strncmp(line, "items ", 6) == 0) {
+        p = line + 6;
+        for (int i = 0; i < ITEMS && ok; i++) {
+            ok = read_number(&p, CARRIED, ROOMS - 1, &g->item_at[i]) &&
+                 g->item_at[i] != NO_EXIT;
+        }
+        *found |= F_ITEMS;
+    } else {
+        snprintf(error, size, "\"%s\" is not something a saved game has", line);
+        return 0;
+    }
+    if (!ok || !only_spaces(p)) {
+        snprintf(error, size, "\"%s\" has a wrong or missing value", line);
+        return 0;
+    }
+    return 1;
+}
+
+/* Read a saved game. The game is changed only if the whole file is
+ * right; otherwise error says what is wrong and 0 is returned. */
+int load_game(Game *g, const char *file_name, char *error, size_t size)
+{
+    FILE *f = fopen(file_name, "r");
+    if (f == NULL) {
+        snprintf(error, size, "there is no file called %s", file_name);
+        return 0;
+    }
+    Game loaded;
+    start_game(&loaded);
+    int found = 0;
+    char line[LINE_SIZE];
+    int number = 0;
+    int ok = 1;
+    while (ok && fgets(line, sizeof line, f) != NULL) {
+        number++;
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '#' || line[0] == '\0') {
+            continue;
+        }
+        char why[LINE_SIZE + 60];
+        if (!load_line(line, &loaded, &found, why, sizeof why)) {
+            snprintf(error, size, "line %d: %s", number, why);
+            ok = 0;
+        }
+    }
+    fclose(f);
+    if (!ok) {
+        return 0;
+    }
+    if (found != 63) {
+        snprintf(error, size, "the file is not a whole saved game (a line is missing)");
+        return 0;
+    }
+    if (carried_count(&loaded) > MAX_CARRY) {
+        snprintf(error, size, "it says you carry more than %d things", MAX_CARRY);
+        return 0;
+    }
+    if (loaded.room == EXAM_HALL) {
+        snprintf(error, size, "a game in the exam hall is already over");
+        return 0;
+    }
+    loaded.visited[loaded.room] = 1;
+    loaded.state = PLAYING;
+    *g = loaded;                 /* copy the whole struct at once */
+    return 1;
+}
+
 void show_help(void)
 {
     printf("Commands:\n"
@@ -465,6 +639,7 @@ void show_help(void)
            "  look (or l)    describe the room again\n"
            "  take key, drop key, examine key (or x key): use the name or its last word\n"
            "  inventory (or i)   what you are carrying\n"
+           "  save, load     keep the game in " SAVE_FILE " (or give a file name)\n"
            "  help (or ?)    show this list\n"
            "  quit (or q)    stop playing\n"
            "Capitals and extra spaces do not matter.\n");
@@ -521,6 +696,26 @@ int main(void)
         case CMD_INVENTORY:
             show_inventory(&game);
             break;
+        case CMD_SAVE: {
+            const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
+            if (save_game(&game, name)) {
+                printf("Saved in %s. Type load to come back to this moment.\n", name);
+            } else {
+                printf("Could not write %s.\n", name);
+            }
+            break;
+        }
+        case CMD_LOAD: {
+            const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
+            char error[LINE_SIZE + 100];
+            if (load_game(&game, name, error, sizeof error)) {
+                printf("Loaded %s.\n", name);
+                describe_room(&game);
+            } else {
+                printf("Could not load: %s. The game goes on as it was.\n", error);
+            }
+            break;
+        }
         case CMD_HELP:
             show_help();
             break;

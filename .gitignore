@@ -16,5 +16,6 @@ quiz/test_quiz
 quiz/quiz_scores.txt
 quiz/test_quiz_scores.txt
 adventure/adventure
+adventure/adventure_save.txt
 practice/*
 !practice/*.c
