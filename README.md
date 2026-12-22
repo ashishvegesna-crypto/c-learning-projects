@@ -239,6 +239,27 @@ gcc -std=c17 -Wall -Wextra test_quiz.c -o test_quiz
 
 It ends with `43 checks, 0 failed.` when all is well.
 
+## Adventure
+
+A small text adventure in the terminal, in [`adventure/adventure.c`](adventure/adventure.c). It is the morning of your first C exam, and you start in your hostel room.
+
+### Features
+
+- 7 places in the college to walk between: your hostel room, the corridor, the canteen, the library, the computer lab, the staircase and the exam hall.
+- Move with `go north` or just `north` or `n` (and the same for east, south and west). The first time you enter a place you get its full description and its exits; after that only its name, and `look` (or `l`) describes it again.
+- `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals and extra spaces do not matter, and a word the game does not know is named in the answer.
+- At the end it says how many times you moved and how many of the places you saw.
+
+### Build and run
+
+```
+cd adventure
+gcc -std=c17 -Wall -Wextra adventure.c -o adventure
+./adventure     # Windows PowerShell: .\adventure.exe
+```
+
+What it uses: an `enum` for the 4 directions (with `DIRECTIONS` at the end as the count), an array of `struct`s for the rooms set up with designated initialisers (`[LIBRARY] = {...}`), where each room's `exit[4]` holds the number of the room that way or `NO_EXIT`, so a move is `room = ROOM[room].exit[direction]`, a second `enum` for the commands, and a parser that splits a line into its first word and the rest in small letters with `isspace` and `tolower`.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
