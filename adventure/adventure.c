@@ -3,12 +3,17 @@
  *
  * It is the morning of your first C exam, and you are in your hostel
  * room. Walk around the college with commands such as "go north" (or
- * just "n"), "look" and "help".
+ * just "n"), "look" and "help", pick things up with "take" and get into
+ * the exam hall with your hall ticket, ID card and a pen before 9:00.
  *
  * The college is an array of rooms. Each room is a struct with a name,
  * a description and 4 exits, one for each direction in an enum. An exit
  * holds the number of the room it leads to, or NO_EXIT, so moving is
  * just room = ROOM[room].exit[direction].
+ *
+ * Each item has a place too: item_at[item] is the room it is in, or
+ * CARRIED when the player has it. Taking and dropping only change that
+ * number, so nothing is ever copied or moved in memory.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra adventure.c -o adventure
@@ -22,6 +27,10 @@
 #define LINE_SIZE 200
 #define WORD_SIZE 40
 #define NO_EXIT (-1)
+#define CARRIED (-2)             /* item_at[] of an item the player has */
+#define MAX_CARRY 3
+#define START_TIME (8 * 60 + 30) /* 8:30, in minutes after midnight */
+#define EXAM_TIME (9 * 60)       /* 9:00 */
 
 typedef enum { NORTH, EAST, SOUTH, WEST, DIRECTIONS } Direction;
 
@@ -73,13 +82,49 @@ static const Room ROOM[ROOMS] = {
                    {NO_EXIT, NO_EXIT, STAIRS, NO_EXIT}},
 };
 
+enum { ID_CARD, LAB_KEY, PEN, HALL_TICKET, COFFEE, ITEMS };
+
+typedef struct {
+    const char *name;            /* as it is printed: "lab key" */
+    const char *word;            /* a short name to type: "key" */
+    const char *description;
+    int start;                   /* the room it starts in */
+} Item;
+
+static const Item ITEM[ITEMS] = {
+    [ID_CARD] = {"ID card", "card",
+                 "Your college ID card, with a photo you would rather not talk about.",
+                 HOSTEL},
+    [LAB_KEY] = {"lab key", "key",
+                 "A key on a ring with a tag that says LAB. The lab assistant\n"
+                 "must have left it here at breakfast.",
+                 CANTEEN},
+    [PEN] = {"blue pen", "pen", "A blue pen. It writes, which is the main thing.", LIBRARY},
+    [HALL_TICKET] = {"hall ticket", "ticket",
+                     "Your hall ticket, printed last night and forgotten in the printer.\n"
+                     "No hall ticket, no exam.",
+                     LAB},
+    [COFFEE] = {"cup of coffee", "coffee",
+                "Hot filter coffee. Very tempting, but it will not help you get in.",
+                CANTEEN},
+};
+
+typedef enum { PLAYING, WON, LATE } State;
+
 typedef struct {
     int room;                    /* where the player is */
     int moves;                   /* how many times the player has moved */
     int visited[ROOMS];          /* 1 once a room has been seen */
+    int item_at[ITEMS];          /* a room number, or CARRIED */
+    int lab_open;                /* 1 once the lab door is unlocked */
+    int clock;                   /* the time, in minutes after midnight */
+    State state;
 } Game;
 
-typedef enum { CMD_EMPTY, CMD_GO, CMD_LOOK, CMD_HELP, CMD_QUIT, CMD_UNKNOWN } Verb;
+typedef enum {
+    CMD_EMPTY, CMD_GO, CMD_LOOK, CMD_TAKE, CMD_DROP, CMD_EXAMINE,
+    CMD_INVENTORY, CMD_HELP, CMD_QUIT, CMD_UNKNOWN
+} Verb;
 
 typedef struct {
     Verb verb;
@@ -164,6 +209,14 @@ void parse_command(const char *line, Command *cmd)
         strcpy(cmd->noun, w);
     } else if (strcmp(w, "look") == 0 || strcmp(w, "l") == 0) {
         cmd->verb = CMD_LOOK;
+    } else if (strcmp(w, "take") == 0 || strcmp(w, "get") == 0) {
+        cmd->verb = CMD_TAKE;
+    } else if (strcmp(w, "drop") == 0) {
+        cmd->verb = CMD_DROP;
+    } else if (strcmp(w, "examine") == 0 || strcmp(w, "x") == 0) {
+        cmd->verb = CMD_EXAMINE;
+    } else if (strcmp(w, "inventory") == 0 || strcmp(w, "i") == 0) {
+        cmd->verb = CMD_INVENTORY;
     } else if (strcmp(w, "help") == 0 || strcmp(w, "?") == 0) {
         cmd->verb = CMD_HELP;
     } else if (strcmp(w, "quit") == 0 || strcmp(w, "q") == 0) {
@@ -181,6 +234,68 @@ void start_game(Game *g)
         g->visited[r] = 0;
     }
     g->visited[HOSTEL] = 1;
+    for (int i = 0; i < ITEMS; i++) {
+        g->item_at[i] = ITEM[i].start;
+    }
+    g->lab_open = 0;
+    g->clock = START_TIME;
+    g->state = PLAYING;
+}
+
+/* "the lab key" is the same as "lab key". */
+const char *skip_the(const char *noun)
+{
+    return strncmp(noun, "the ", 4) == 0 ? noun + 4 : noun;
+}
+
+/* Find an item by its full name or its short word ("lab key" or "key"),
+ * ignoring "the" in front. Returns -1 if there is no such item. */
+int find_item(const char *noun)
+{
+    noun = skip_the(noun);
+    for (int i = 0; i < ITEMS; i++) {
+        char name[WORD_SIZE];
+        int k = 0;
+        for (const char *p = ITEM[i].name; *p != '\0' && k < WORD_SIZE - 1; p++) {
+            name[k++] = (char)tolower((unsigned char)*p);
+        }
+        name[k] = '\0';
+        if (strcmp(noun, name) == 0 || strcmp(noun, ITEM[i].word) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int carried_count(const Game *g)
+{
+    int count = 0;
+    for (int i = 0; i < ITEMS; i++) {
+        if (g->item_at[i] == CARRIED) {
+            count++;
+        }
+    }
+    return count;
+}
+
+int has(const Game *g, int item)
+{
+    return g->item_at[item] == CARRIED;
+}
+
+/* One minute passes. At 9:00 the exam starts, with or without you. */
+void tick(Game *g)
+{
+    g->clock++;
+    if (g->state != PLAYING) {
+        return;
+    }
+    if (g->clock >= EXAM_TIME) {
+        g->state = LATE;
+        printf("\nThe bell rings. It is 9:00 and the exam has started without you.\n");
+    } else if (g->clock == EXAM_TIME - 10) {
+        printf("(Your watch says 8:50. Ten minutes left!)\n");
+    }
 }
 
 /* Print the room, with its exits. */
@@ -195,6 +310,47 @@ void describe_room(const Game *g)
         }
     }
     printf("\n");
+
+    int shown = 0;
+    for (int i = 0; i < ITEMS; i++) {
+        if (g->item_at[i] == g->room) {
+            printf("%s %s", shown == 0 ? "You see:" : ",", ITEM[i].name);
+            shown++;
+        }
+    }
+    if (shown > 0) {
+        printf("\n");
+    }
+}
+
+/* The doors that need something. Returns 1 if the player may go through,
+ * and says why not otherwise. */
+int may_pass(Game *g, int from, int to)
+{
+    if (from == LIBRARY && to == LAB && !g->lab_open) {
+        if (!has(g, LAB_KEY)) {
+            printf("The lab door is locked.\n");
+            return 0;
+        }
+        printf("You unlock the lab door with the lab key.\n");
+        g->lab_open = 1;
+    }
+    if (to == EXAM_HALL) {
+        const int needed[] = {HALL_TICKET, ID_CARD, PEN};
+        int missing = 0;
+        for (int k = 0; k < 3; k++) {
+            if (!has(g, needed[k])) {
+                printf("%s %s", missing == 0 ? "The invigilator stops you at the door. No" : " and no",
+                       ITEM[needed[k]].name);
+                missing++;
+            }
+        }
+        if (missing > 0) {
+            printf(", no exam.\n");
+            return 0;
+        }
+    }
+    return 1;
 }
 
 /* Try to move one way. Returns 1 if the player moved. */
@@ -209,6 +365,9 @@ int go(Game *g, int direction)
         printf("You cannot go %s from here.\n", DIRECTION_NAME[direction]);
         return 0;
     }
+    if (!may_pass(g, g->room, next)) {
+        return 0;
+    }
     g->room = next;
     g->moves++;
     if (g->visited[next]) {
@@ -218,7 +377,85 @@ int go(Game *g, int direction)
         g->visited[next] = 1;
         describe_room(g);
     }
+    if (next == EXAM_HALL) {
+        g->state = WON;
+        printf("\nThe invigilator checks your hall ticket and ID card and points to a\n"
+               "desk. You sit down, click your pen and turn over the paper. You made it!\n");
+    }
+    tick(g);
     return 1;
+}
+
+/* Returns 1 if the item was taken. */
+int take(Game *g, const char *noun)
+{
+    if (noun[0] == '\0') {
+        printf("Take what?\n");
+        return 0;
+    }
+    int item = find_item(noun);
+    if (item < 0 || g->item_at[item] != g->room) {
+        if (item >= 0 && has(g, item)) {
+            printf("You already have the %s.\n", ITEM[item].name);
+        } else {
+            printf("There is no %s here.\n", skip_the(noun));
+        }
+        return 0;
+    }
+    if (carried_count(g) >= MAX_CARRY) {
+        printf("Your hands are full: you can carry only %d things. Drop something first.\n",
+               MAX_CARRY);
+        return 0;
+    }
+    g->item_at[item] = CARRIED;
+    printf("You take the %s.\n", ITEM[item].name);
+    tick(g);
+    return 1;
+}
+
+/* Returns 1 if the item was dropped. */
+int drop(Game *g, const char *noun)
+{
+    if (noun[0] == '\0') {
+        printf("Drop what?\n");
+        return 0;
+    }
+    int item = find_item(noun);
+    if (item < 0 || !has(g, item)) {
+        printf("You do not have %s %s.\n", item < 0 ? "any" : "the", item < 0 ? skip_the(noun) : ITEM[item].name);
+        return 0;
+    }
+    g->item_at[item] = g->room;
+    printf("You put down the %s.\n", ITEM[item].name);
+    tick(g);
+    return 1;
+}
+
+void examine(const Game *g, const char *noun)
+{
+    int item = find_item(noun);
+    if (noun[0] == '\0') {
+        printf("Examine what?\n");
+    } else if (item < 0 || (!has(g, item) && g->item_at[item] != g->room)) {
+        printf("You see no %s here.\n", skip_the(noun));
+    } else {
+        printf("%s\n", ITEM[item].description);
+    }
+}
+
+void show_inventory(const Game *g)
+{
+    int count = carried_count(g);
+    if (count == 0) {
+        printf("You are not carrying anything.\n");
+        return;
+    }
+    printf("You are carrying (%d of %d):\n", count, MAX_CARRY);
+    for (int i = 0; i < ITEMS; i++) {
+        if (has(g, i)) {
+            printf("  %s\n", ITEM[i].name);
+        }
+    }
 }
 
 void show_help(void)
@@ -226,6 +463,8 @@ void show_help(void)
     printf("Commands:\n"
            "  go north (or north, or n), and the same for east, south and west\n"
            "  look (or l)    describe the room again\n"
+           "  take key, drop key, examine key (or x key): use the name or its last word\n"
+           "  inventory (or i)   what you are carrying\n"
            "  help (or ?)    show this list\n"
            "  quit (or q)    stop playing\n"
            "Capitals and extra spaces do not matter.\n");
@@ -250,8 +489,10 @@ int main(void)
     describe_room(&game);
 
     char line[LINE_SIZE];
-    while (1) {
-        if (!read_line("\n> ", line, sizeof line)) {
+    while (game.state == PLAYING) {
+        char prompt[20];
+        snprintf(prompt, sizeof prompt, "\n[%d:%02d] > ", game.clock / 60, game.clock % 60);
+        if (!read_line(prompt, line, sizeof line)) {
             break;
         }
         Command cmd;
@@ -268,6 +509,18 @@ int main(void)
         case CMD_LOOK:
             describe_room(&game);
             break;
+        case CMD_TAKE:
+            take(&game, cmd.noun);
+            break;
+        case CMD_DROP:
+            drop(&game, cmd.noun);
+            break;
+        case CMD_EXAMINE:
+            examine(&game, cmd.noun);
+            break;
+        case CMD_INVENTORY:
+            show_inventory(&game);
+            break;
         case CMD_HELP:
             show_help();
             break;
@@ -275,6 +528,11 @@ int main(void)
             printf("I do not know the word \"%s\". Type help for the commands.\n", cmd.word);
             break;
         }
+    }
+    if (game.state == WON) {
+        int spare = EXAM_TIME - game.clock;
+        printf("\nYou got there at %d:%02d, with %d minute%s to spare.\n",
+               game.clock / 60, game.clock % 60, spare, spare == 1 ? "" : "s");
     }
     printf("You moved %d time%s and saw %d of the %d places.\n",
            game.moves, game.moves == 1 ? "" : "s", count_visited(&game), ROOMS);

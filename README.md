@@ -241,12 +241,17 @@ It ends with `43 checks, 0 failed.` when all is well.
 
 ## Adventure
 
-A small text adventure in the terminal, in [`adventure/adventure.c`](adventure/adventure.c). It is the morning of your first C exam, and you start in your hostel room.
+A small text adventure in the terminal, in [`adventure/adventure.c`](adventure/adventure.c). It is the morning of your first C exam, and you start in your hostel room at 8:30. Get into the exam hall with your hall ticket, your ID card and a pen before the exam starts at 9:00.
 
 ### Features
 
 - 7 places in the college to walk between: your hostel room, the corridor, the canteen, the library, the computer lab, the staircase and the exam hall.
 - Move with `go north` or just `north` or `n` (and the same for east, south and west). The first time you enter a place you get its full description and its exits; after that only its name, and `look` (or `l`) describes it again.
+- 5 things to find: `take` (or `get`) and `drop` them by their name or its last word (`take lab key`, `take key` and `take the key` are the same), `examine` (or `x`) one to read about it, and `inventory` (or `i`) shows what you carry. The place's description lists what is lying there.
+- You can carry only 3 things, so something has to be put down on the way.
+- The computer lab is locked. Going through its door with the lab key unlocks it, and it stays open after that.
+- The invigilator lets you into the exam hall only with the hall ticket, the ID card and the pen, and says which of them you are missing.
+- A clock in the prompt (`[8:42] >`) goes on by one minute for every move, take and drop (looking around is free). You are warned at 8:50, and at 9:00 the exam starts without you. If you make it, the game says how many minutes you had to spare.
 - `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals and extra spaces do not matter, and a word the game does not know is named in the answer.
 - At the end it says how many times you moved and how many of the places you saw.
 
@@ -258,7 +263,7 @@ gcc -std=c17 -Wall -Wextra adventure.c -o adventure
 ./adventure     # Windows PowerShell: .\adventure.exe
 ```
 
-What it uses: an `enum` for the 4 directions (with `DIRECTIONS` at the end as the count), an array of `struct`s for the rooms set up with designated initialisers (`[LIBRARY] = {...}`), where each room's `exit[4]` holds the number of the room that way or `NO_EXIT`, so a move is `room = ROOM[room].exit[direction]`, a second `enum` for the commands, and a parser that splits a line into its first word and the rest in small letters with `isspace` and `tolower`.
+What it uses: an `enum` for the 4 directions (with `DIRECTIONS` at the end as the count), an array of `struct`s for the rooms set up with designated initialisers (`[LIBRARY] = {...}`), where each room's `exit[4]` holds the number of the room that way or `NO_EXIT`, so a move is `room = ROOM[room].exit[direction]`, a second `enum` for the commands, an array of item structs where `item_at[item]` is the room each one is in or `CARRIED`, a third `enum` for whether the game is still going, won or lost, the time kept as minutes after midnight and printed with `%d:%02d`, and a parser that splits a line into its first word and the rest in small letters with `isspace` and `tolower`.
 
 ## Practice
 
