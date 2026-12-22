@@ -654,6 +654,64 @@ int count_visited(const Game *g)
     return count;
 }
 
+/* Carry out one typed line. Returns 0 if the player wants to stop. */
+int do_command(Game *g, const char *line)
+{
+    Command cmd;
+    parse_command(line, &cmd);
+    switch (cmd.verb) {
+    case CMD_EMPTY:
+        break;
+    case CMD_GO:
+        go(g, direction_from_word(cmd.noun));
+        break;
+    case CMD_LOOK:
+        describe_room(g);
+        break;
+    case CMD_TAKE:
+        take(g, cmd.noun);
+        break;
+    case CMD_DROP:
+        drop(g, cmd.noun);
+        break;
+    case CMD_EXAMINE:
+        examine(g, cmd.noun);
+        break;
+    case CMD_INVENTORY:
+        show_inventory(g);
+        break;
+    case CMD_SAVE: {
+        const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
+        if (save_game(g, name)) {
+            printf("Saved in %s. Type load to come back to this moment.\n", name);
+        } else {
+            printf("Could not write %s.\n", name);
+        }
+        break;
+    }
+    case CMD_LOAD: {
+        const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
+        char error[LINE_SIZE + 100];
+        if (load_game(g, name, error, sizeof error)) {
+            printf("Loaded %s.\n", name);
+            describe_room(g);
+        } else {
+            printf("Could not load: %s. The game goes on as it was.\n", error);
+        }
+        break;
+    }
+    case CMD_HELP:
+        show_help();
+        break;
+    case CMD_QUIT:
+        return 0;
+    default:
+        printf("I do not know the word \"%s\". Type help for the commands.\n", cmd.word);
+        break;
+    }
+    return 1;
+}
+
 int main(void)
 {
     Game game;
@@ -667,60 +725,7 @@ int main(void)
     while (game.state == PLAYING) {
         char prompt[20];
         snprintf(prompt, sizeof prompt, "\n[%d:%02d] > ", game.clock / 60, game.clock % 60);
-        if (!read_line(prompt, line, sizeof line)) {
-            break;
-        }
-        Command cmd;
-        parse_command(line, &cmd);
-        if (cmd.verb == CMD_QUIT) {
-            break;
-        }
-        switch (cmd.verb) {
-        case CMD_EMPTY:
-            break;
-        case CMD_GO:
-            go(&game, direction_from_word(cmd.noun));
-            break;
-        case CMD_LOOK:
-            describe_room(&game);
-            break;
-        case CMD_TAKE:
-            take(&game, cmd.noun);
-            break;
-        case CMD_DROP:
-            drop(&game, cmd.noun);
-            break;
-        case CMD_EXAMINE:
-            examine(&game, cmd.noun);
-            break;
-        case CMD_INVENTORY:
-            show_inventory(&game);
-            break;
-        case CMD_SAVE: {
-            const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
-            if (save_game(&game, name)) {
-                printf("Saved in %s. Type load to come back to this moment.\n", name);
-            } else {
-                printf("Could not write %s.\n", name);
-            }
-            break;
-        }
-        case CMD_LOAD: {
-            const char *name = cmd.typed[0] != '\0' ? cmd.typed : SAVE_FILE;
-            char error[LINE_SIZE + 100];
-            if (load_game(&game, name, error, sizeof error)) {
-                printf("Loaded %s.\n", name);
-                describe_room(&game);
-            } else {
-                printf("Could not load: %s. The game goes on as it was.\n", error);
-            }
-            break;
-        }
-        case CMD_HELP:
-            show_help();
-            break;
-        default:
-            printf("I do not know the word \"%s\". Type help for the commands.\n", cmd.word);
+        if (!read_line(prompt, line, sizeof line) || !do_command(&game, line)) {
             break;
         }
     }

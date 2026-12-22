@@ -282,6 +282,18 @@ items -2 -2 4 5 2
 
 The rooms are numbered from 0 (your hostel room, the corridor, the canteen, the staircase, the library, the computer lab and the exam hall), and `clock` is the time in minutes after midnight (514 is 8:34). `visited` has a 0 or 1 for each room, and `items` gives the room of the ID card, lab key, pen, hall ticket and coffee, with -2 for a thing you carry. Lines starting with `#` and empty lines are ignored, and Windows line ends are fine. The whole file is read into a spare game first. If a line is missing, has a wrong value (such as a time after 8:59, more than 3 things carried or a game already in the exam hall) or is not part of a saved game, the program says which line is wrong and the game goes on as it was.
 
+### Testing
+
+[`test_adventure.c`](adventure/test_adventure.c) checks reading commands (capitals and extra spaces, one-letter directions, `the` in front of a name, a file name that keeps its capitals, and words too long to fit), that every exit on the map leads back the opposite way, moving and the clock (a wall or looking around costs no minute, and 30 minutes of walking is too late), taking and dropping (the limit of 3 and things that are not there), the locked lab and that it stays open, the invigilator's check, the shortest win (14 minutes) and going in at 8:59, and saving and loading (the same game comes back, Windows line ends, and 12 kinds of bad files that are refused while the game stays as it was). It plays whole games through the same `do_command()` the program uses for each typed line. The game's own printing goes to `test_adventure_out.txt` so only the results are shown, and it uses its own save file `test_adventure_save.txt`. Like the other tests, it `#include`s `adventure.c`.
+
+```
+cd adventure
+gcc -std=c17 -Wall -Wextra test_adventure.c -o test_adventure
+./test_adventure   # Windows PowerShell: .\test_adventure.exe
+```
+
+It ends with `79 checks, 0 failed.` when all is well.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
