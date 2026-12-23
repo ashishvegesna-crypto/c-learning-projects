@@ -7,10 +7,12 @@
  *     A1 Rent          a label (any text)
  *     B1 8500          a number
  *     A2 '2026         a label that looks like a number (the ' is not shown)
+ *     C1 =B1*12        a formula, worked out from other cells
  *     B1               show what is in B1
  *     clear B1         empty a cell
  *
- * The sheet is printed again after every change.
+ * The sheet is printed again after every change, with every formula
+ * worked out again.
  *
  * The sheet is a 2D array of structs: sheet->cell[row][col]. The name
  * "B7" becomes col = 'B' - 'A' = 1 and row = 7 - 1 = 6, so the program
@@ -18,6 +20,17 @@
  *
  * Every cell keeps exactly what was typed (its text), so it can be shown
  * again, and an enum says what kind of thing that text is.
+ *
+ * A formula is read by a recursive descent parser: expression() reads
+ * terms joined by + and -, term() reads factors joined by * and /, and
+ * factor() reads a number, a cell, a minus sign or a whole expression in
+ * ( ). Because * is read lower down, =2+3*4 gives 14, as in maths.
+ *
+ * When a formula uses a cell that holds another formula, that one is
+ * worked out first (cell_value calls the parser, which calls cell_value
+ * again). Each formula is marked WORKING while it is being worked out,
+ * so a circle such as A1 =B1 and B1 =A1 is found instead of going round
+ * for ever, and DONE after, so no formula is worked out twice.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
@@ -37,12 +50,25 @@
 #define LINE_SIZE 200
 #define MESSAGE_SIZE 300
 
-typedef enum { EMPTY, NUMBER, LABEL } Kind;
+typedef enum { EMPTY, NUMBER, LABEL, FORMULA } Kind;
+
+/* What can go wrong while working out a formula. */
+typedef enum { NO_ERROR, ERR_DIV0, ERR_VALUE, ERR_CYCLE, ERR_NUM } Error;
+
+static const char *ERROR_TEXT[] = {"", "#DIV/0", "#VALUE", "#CYCLE", "#NUM"};
+static const char *ERROR_MEANING[] = {
+    "", "a division by zero", "a label is used as a number",
+    "the formula needs its own answer, through a circle of cells",
+    "the answer is too big for a double"};
+
+typedef enum { NOT_DONE, WORKING, DONE } State;
 
 typedef struct {
     Kind kind;
     char text[TEXT_SIZE];   /* exactly what was typed */
-    double value;           /* the number, for a NUMBER cell */
+    double value;           /* the number, or the answer of a formula */
+    Error error;            /* for a formula: NO_ERROR, or what went wrong */
+    State state;            /* used while the sheet is worked out */
 } Cell;
 
 typedef struct {
@@ -95,6 +121,232 @@ void cell_name(int row, int col, char *out)
     sprintf(out, "%c%d", 'A' + col, row + 1);
 }
 
+/* ---------- formulas ---------- */
+
+typedef struct {
+    Sheet *sheet;          /* NULL: only check how the formula is written */
+    const char *start;     /* the formula, from its = */
+    const char *p;         /* the next character to read */
+    const char *wrong;     /* where it is written wrongly, or NULL */
+    const char *problem;   /* what is wrong there */
+    Error error;           /* the first error met while working it out */
+} Parser;
+
+double cell_value(Sheet *s, int row, int col, Error *error);
+double expression(Parser *ps);
+
+void skip_spaces(Parser *ps)
+{
+    while (*ps->p == ' ' || *ps->p == '\t') {
+        ps->p++;
+    }
+}
+
+/* Remember the first place where the formula is written wrongly. */
+void written_wrongly(Parser *ps, const char *problem)
+{
+    if (ps->wrong == NULL) {
+        ps->wrong = ps->p;
+        ps->problem = problem;
+    }
+}
+
+/* Remember the first error in working out the answer. */
+void answer_error(Parser *ps, Error e)
+{
+    if (ps->error == NO_ERROR) {
+        ps->error = e;
+    }
+}
+
+/* A number such as 12 or 0.5, a cell, -factor, +factor or (expression). */
+double factor(Parser *ps)
+{
+    skip_spaces(ps);
+    char ch = *ps->p;
+    int row, col;
+
+    if (ch == '-' || ch == '+') {
+        ps->p++;
+        double v = factor(ps);
+        return ch == '-' ? -v : v;
+    }
+    if (ch == '(') {
+        ps->p++;
+        double v = expression(ps);
+        skip_spaces(ps);
+        if (*ps->p != ')') {
+            written_wrongly(ps, "expected )");
+            return 0;
+        }
+        ps->p++;
+        return v;
+    }
+    if (isdigit((unsigned char)ch) || ch == '.') {
+        /* Find where the number ends, then let strtod read it. */
+        const char *begin = ps->p;
+        int digits = 0;
+        while (isdigit((unsigned char)*ps->p)) {
+            ps->p++;
+            digits++;
+        }
+        if (*ps->p == '.') {
+            ps->p++;
+            while (isdigit((unsigned char)*ps->p)) {
+                ps->p++;
+                digits++;
+            }
+        }
+        if (digits == 0) {
+            ps->p = begin;
+            written_wrongly(ps, "expected a digit with the point");
+            return 0;
+        }
+        char number[TEXT_SIZE];
+        size_t n = (size_t)(ps->p - begin);
+        memcpy(number, begin, n);
+        number[n] = '\0';
+        return strtod(number, NULL);
+    }
+    if (read_cell_name(&ps->p, &row, &col)) {
+        if (ps->sheet == NULL) {
+            return 0;   /* only checking: the value does not matter */
+        }
+        Error e = NO_ERROR;
+        double v = cell_value(ps->sheet, row, col, &e);
+        if (e != NO_ERROR) {
+            answer_error(ps, e);
+        }
+        return v;
+    }
+    if (isalpha((unsigned char)ch)) {
+        written_wrongly(ps, "expected a cell from A1 to H20");
+    } else if (ch == '\0') {
+        written_wrongly(ps, "the formula ends too soon");
+    } else {
+        written_wrongly(ps, "expected a number, a cell or (");
+    }
+    return 0;
+}
+
+/* Factors joined by * and /. */
+double term(Parser *ps)
+{
+    double v = factor(ps);
+    while (1) {
+        skip_spaces(ps);
+        char op = *ps->p;
+        if (op != '*' && op != '/') {
+            return v;
+        }
+        ps->p++;
+        double right = factor(ps);
+        if (op == '*') {
+            v *= right;
+        } else if (right == 0) {
+            answer_error(ps, ERR_DIV0);
+            v = 0;
+        } else {
+            v /= right;
+        }
+    }
+}
+
+/* Terms joined by + and -. */
+double expression(Parser *ps)
+{
+    double v = term(ps);
+    while (1) {
+        skip_spaces(ps);
+        char op = *ps->p;
+        if (op != '+' && op != '-') {
+            return v;
+        }
+        ps->p++;
+        double right = term(ps);
+        v = op == '+' ? v + right : v - right;
+    }
+}
+
+/* Read a whole formula (the text after its =). */
+double whole_formula(Parser *ps)
+{
+    double v = expression(ps);
+    skip_spaces(ps);
+    if (*ps->p != '\0') {
+        written_wrongly(ps, "expected + - * / or the end");
+    }
+    return v;
+}
+
+/* Check how a formula is written, without working it out. Returns 1 if
+ * it is fine, or 0 with a message that points at the mistake. */
+int check_formula(const char *text, char *message)
+{
+    Parser ps = {NULL, text, text + 1, NULL, NULL, NO_ERROR};
+    whole_formula(&ps);
+    if (ps.wrong == NULL) {
+        return 1;
+    }
+    snprintf(message, MESSAGE_SIZE, "  %s\n  %*s^ %s", text, (int)(ps.wrong - text), "",
+             ps.problem);
+    return 0;
+}
+
+/* The value of a cell, for a formula that uses it. An empty cell counts
+ * as 0. A formula is worked out the first time it is needed. */
+double cell_value(Sheet *s, int row, int col, Error *error)
+{
+    Cell *c = &s->cell[row][col];
+    if (c->kind == EMPTY) {
+        return 0;
+    }
+    if (c->kind == LABEL) {
+        *error = ERR_VALUE;
+        return 0;
+    }
+    if (c->kind == NUMBER) {
+        return c->value;
+    }
+    if (c->state == WORKING) {
+        *error = ERR_CYCLE;   /* we came back to a formula not yet done */
+        return 0;
+    }
+    if (c->state == NOT_DONE) {
+        c->state = WORKING;
+        Parser ps = {s, c->text, c->text + 1, NULL, NULL, NO_ERROR};
+        double v = whole_formula(&ps);
+        if (ps.error == NO_ERROR && !isfinite(v)) {
+            ps.error = ERR_NUM;
+        }
+        c->error = ps.error;
+        c->value = ps.error == NO_ERROR ? v : 0;
+        c->state = DONE;
+    }
+    if (c->error != NO_ERROR) {
+        *error = c->error;
+    }
+    return c->value;
+}
+
+/* Work out every formula on the sheet again. */
+void recalculate(Sheet *s)
+{
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            s->cell[r][c].state = NOT_DONE;
+        }
+    }
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (s->cell[r][c].kind == FORMULA) {
+                Error e = NO_ERROR;
+                cell_value(s, r, c, &e);
+            }
+        }
+    }
+}
+
 /* ---------- putting things into cells ---------- */
 
 /* Is the text a whole number or a decimal, such as 42, -3.5 or 1e6?
@@ -119,14 +371,18 @@ int is_number(const char *text, double *value)
     return 1;
 }
 
-/* Put text into a cell. Empty text empties the cell. Returns 1 if it
- * worked, or 0 with the reason in message. */
+/* Put text into a cell and work out the sheet again. Empty text empties
+ * the cell, and text starting with = is a formula. Returns 1 if it
+ * worked, or 0 with the reason in message (and the cell as it was). */
 int set_cell(Sheet *s, int row, int col, const char *text, char *message)
 {
     Cell *c = &s->cell[row][col];
     if (strlen(text) >= TEXT_SIZE) {
         snprintf(message, MESSAGE_SIZE, "  That is too long: a cell holds up to %d characters.",
                  TEXT_SIZE - 1);
+        return 0;
+    }
+    if (text[0] == '=' && !check_formula(text, message)) {
         return 0;
     }
     double v;
@@ -138,6 +394,8 @@ int set_cell(Sheet *s, int row, int col, const char *text, char *message)
     if (text[0] == '\0') {
         c->kind = EMPTY;
         c->value = 0;
+    } else if (text[0] == '=') {
+        c->kind = FORMULA;
     } else if (number) {
         c->kind = NUMBER;
         c->value = v;
@@ -145,7 +403,9 @@ int set_cell(Sheet *s, int row, int col, const char *text, char *message)
         c->kind = LABEL;
         c->value = 0;
     }
+    c->error = NO_ERROR;
     strcpy(c->text, text);
+    recalculate(s);
     return 1;
 }
 
@@ -199,7 +459,9 @@ void format_number(double v, char *out)
 void print_cell(const Cell *c)
 {
     char shown[WIDTH + 1];
-    if (c->kind == NUMBER) {
+    if (c->kind == FORMULA && c->error != NO_ERROR) {
+        printf(" %*s", WIDTH, ERROR_TEXT[c->error]);
+    } else if (c->kind == NUMBER || c->kind == FORMULA) {
         format_number(c->value, shown);
         printf(" %*s", WIDTH, shown);
     } else if (c->kind == LABEL) {
@@ -257,6 +519,11 @@ void show_cell(const Sheet *s, int row, int col)
         printf("  %s is empty.\n", name);
     } else if (c->kind == NUMBER) {
         printf("  %s holds the number %.10g.\n", name, c->value);
+    } else if (c->kind == FORMULA && c->error != NO_ERROR) {
+        printf("  %s holds the formula %s, which gives %s (%s).\n", name, c->text,
+               ERROR_TEXT[c->error], ERROR_MEANING[c->error]);
+    } else if (c->kind == FORMULA) {
+        printf("  %s holds the formula %s, which gives %.10g.\n", name, c->text, c->value);
     } else {
         printf("  %s holds the label \"%s\".\n", name,
                c->text[0] == '\'' ? c->text + 1 : c->text);
@@ -271,6 +538,7 @@ void print_help(void)
     printf("  B1 8500       put a number in a cell\n");
     printf("  A1 Rent       put a label (text) in a cell\n");
     printf("  A2 '2026      a label that looks like a number\n");
+    printf("  C1 =B1*12     a formula with numbers, cells, + - * / and ( )\n");
     printf("  B1            show what is in a cell\n");
     printf("  clear B1      empty a cell\n");
     printf("  show          print the sheet again\n");

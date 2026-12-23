@@ -302,8 +302,11 @@ A small spreadsheet in the terminal, in [`spreadsheet/spreadsheet.c`](spreadshee
 
 - Type a cell's name and what goes in it: `B1 8500` puts in a number and `A1 Rent` a label. A label that looks like a number starts with `'` (`A2 '2026`), and the `'` is not shown.
 - Numbers can be whole, decimal or written like `1e6`. A number too big for a `double` (such as `1e999`) is refused.
+- Formulas start with `=` and use numbers, cells, `+ - * /`, a minus sign in front and `( )`: `C1 =B1*12` or `C3 =(C1+C2)/2`. Every formula is worked out again after each change, so changing `B1` changes `C1` too. An empty cell counts as 0.
+- A formula that is written wrongly is refused, with a `^` under the place where it goes wrong and what was expected there (such as `expected )`).
+- A formula that cannot be worked out shows an error in its cell: `#DIV/0` for a division by zero, `#VALUE` when it uses a label, `#CYCLE` when it needs its own answer (such as `A1 =B1` and `B1 =A1`) and `#NUM` when the answer is too big. A formula that uses one of these cells shows the same error.
 - The sheet is printed after every change, down to the last row in use (at least 5 rows). Numbers stand on the right of their column with up to 2 decimals (`2.50` is shown as `2.5`), a big number is shown as `1.23e+08` so it fits in 8 characters, and a long label is cut to 8 characters.
-- Type a cell's name alone (`B1`) to see everything in it, `clear B1` to empty it and `show` to print the sheet again.
+- Type a cell's name alone (`B1`) to see everything in it (for a formula, the formula and its answer, or what its error means), `clear B1` to empty it and `show` to print the sheet again.
 - `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals do not matter, and a cell outside the sheet (such as `I1` or `A21`) is named in the answer.
 
 ### Build and run
@@ -314,7 +317,13 @@ gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
 ./spreadsheet   # Windows PowerShell: .\spreadsheet.exe
 ```
 
-What it uses: a 2D array of structs (`sheet->cell[row][col]`) where each cell keeps exactly what was typed and an `enum` says whether it is empty, a number or a label, turning `B7` into `col = 'B' - 'A'` and `row = 7 - 1` (and back with `'A' + col`), `strspn` and `strtod` with `isfinite` to tell a number from text, and `printf` widths (`%*s` on the right, `%-*.*s` on the left and cut) to line up the columns.
+What it uses: a 2D array of structs (`sheet->cell[row][col]`) where each cell keeps exactly what was typed and an `enum` says whether it is empty, a number or a label, turning `B7` into `col = 'B' - 'A'` and `row = 7 - 1` (and back with `'A' + col`), `strspn` and `strtod` with `isfinite` to tell a number from text, `printf` widths (`%*s` on the right, `%-*.*s` on the left and cut) to line up the columns, and a recursive descent parser for the formulas (see below).
+
+### How a formula is worked out
+
+The parser has one function for each level of the grammar. `expression()` reads terms joined by `+` and `-`, `term()` reads factors joined by `*` and `/`, and `factor()` reads a number, a cell, a minus sign followed by another factor, or a whole expression in `( )` by calling `expression()` again. Because `*` and `/` are read one level lower down, `=2+3*4` gives 14 and `=(2+3)*4` gives 20. The same parser checks a new formula without the sheet (every cell counts as 0) to find mistakes before the formula is kept.
+
+When a formula uses a cell with another formula in it, that formula is worked out first, so the functions call each other through `cell_value()`. Each formula is marked `NOT_DONE`, `WORKING` or `DONE`. Coming back to a formula that is still `WORKING` means the cells go round in a circle, and that is a `#CYCLE` instead of a crash. A formula that is `DONE` is not worked out again, so even a long chain of formulas takes only one pass.
 
 ## Practice
 
