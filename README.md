@@ -294,6 +294,28 @@ gcc -std=c17 -Wall -Wextra test_adventure.c -o test_adventure
 
 It ends with `79 checks, 0 failed.` when all is well.
 
+## Spreadsheet
+
+A small spreadsheet in the terminal, in [`spreadsheet/spreadsheet.c`](spreadsheet/spreadsheet.c). The sheet has 8 columns (A to H) and 20 rows, like the top left corner of Excel.
+
+### Features
+
+- Type a cell's name and what goes in it: `B1 8500` puts in a number and `A1 Rent` a label. A label that looks like a number starts with `'` (`A2 '2026`), and the `'` is not shown.
+- Numbers can be whole, decimal or written like `1e6`. A number too big for a `double` (such as `1e999`) is refused.
+- The sheet is printed after every change, down to the last row in use (at least 5 rows). Numbers stand on the right of their column with up to 2 decimals (`2.50` is shown as `2.5`), a big number is shown as `1.23e+08` so it fits in 8 characters, and a long label is cut to 8 characters.
+- Type a cell's name alone (`B1`) to see everything in it, `clear B1` to empty it and `show` to print the sheet again.
+- `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals do not matter, and a cell outside the sheet (such as `I1` or `A21`) is named in the answer.
+
+### Build and run
+
+```
+cd spreadsheet
+gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
+./spreadsheet   # Windows PowerShell: .\spreadsheet.exe
+```
+
+What it uses: a 2D array of structs (`sheet->cell[row][col]`) where each cell keeps exactly what was typed and an `enum` says whether it is empty, a number or a label, turning `B7` into `col = 'B' - 'A'` and `row = 7 - 1` (and back with `'A' + col`), `strspn` and `strtod` with `isfinite` to tell a number from text, and `printf` widths (`%*s` on the right, `%-*.*s` on the left and cut) to line up the columns.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
