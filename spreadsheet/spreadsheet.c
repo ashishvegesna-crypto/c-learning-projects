@@ -12,6 +12,7 @@
  *                      MAX and COUNT)
  *     B1               show what is in B1
  *     clear B1         empty a cell
+ *     copy C1 C2:C9    copy a cell, with its formula's cells moved along
  *
  * The sheet is printed again after every change, with every formula
  * worked out again.
@@ -34,6 +35,10 @@
  * again). Each formula is marked WORKING while it is being worked out,
  * so a circle such as A1 =B1 and B1 =A1 is found instead of going round
  * for ever, and DONE after, so no formula is worked out twice.
+ *
+ * Copying C1 =A1*B1 one row down gives C2 =A2*B2: every cell in the
+ * formula moves by the same number of rows and columns. A $ keeps the
+ * part after it fixed, so =A1*$B$1 copied down gives =A2*$B$1.
  *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
@@ -80,17 +85,27 @@ typedef struct {
 
 /* ---------- cell names ---------- */
 
-/* Read a cell name such as B7 or b7 at *p. On success, set *row and *col
- * (counting from 0), move *p past the name and return 1. Otherwise leave
- * *p where it was and return 0. */
-int read_cell_name(const char **p, int *row, int *col)
+/* Read a cell in a formula, such as B7, b7, $B7, B$7 or $B$7, at *p.
+ * On success, set *row and *col (counting from 0), say in *fixed_row and
+ * *fixed_col which parts have a $ (these two may be NULL), move *p past
+ * the cell and return 1. Otherwise leave *p where it was and return 0. */
+int read_reference(const char **p, int *row, int *col, int *fixed_row, int *fixed_col)
 {
     const char *s = *p;
+    int dollar_col = 0, dollar_row = 0;
+    if (*s == '$') {
+        dollar_col = 1;
+        s++;
+    }
     char letter = (char)toupper((unsigned char)*s);
     if (letter < 'A' || letter >= 'A' + COLS) {
         return 0;
     }
     s++;
+    if (*s == '$') {
+        dollar_row = 1;
+        s++;
+    }
     if (!isdigit((unsigned char)*s)) {
         return 0;
     }
@@ -107,6 +122,24 @@ int read_cell_name(const char **p, int *row, int *col)
     }
     *col = letter - 'A';
     *row = number - 1;
+    if (fixed_row != NULL) {
+        *fixed_row = dollar_row;
+    }
+    if (fixed_col != NULL) {
+        *fixed_col = dollar_col;
+    }
+    *p = s;
+    return 1;
+}
+
+/* Read a cell name with no $ in it, such as B7, at *p. */
+int read_cell_name(const char **p, int *row, int *col)
+{
+    const char *s = *p;
+    int fixed_row, fixed_col;
+    if (!read_reference(&s, row, col, &fixed_row, &fixed_col) || fixed_row || fixed_col) {
+        return 0;
+    }
     *p = s;
     return 1;
 }
@@ -215,12 +248,12 @@ void argument(Parser *ps, Totals *t)
     skip_spaces(ps);
     const char *begin = ps->p;
     int r1, c1, r2, c2;
-    if (read_cell_name(&ps->p, &r1, &c1)) {
+    if (read_reference(&ps->p, &r1, &c1, NULL, NULL)) {
         skip_spaces(ps);
         if (*ps->p == ':') {
             ps->p++;
             skip_spaces(ps);
-            if (!read_cell_name(&ps->p, &r2, &c2)) {
+            if (!read_reference(&ps->p, &r2, &c2, NULL, NULL)) {
                 written_wrongly(ps, "expected the cell at the other end of the range");
                 return;
             }
@@ -351,7 +384,7 @@ double factor(Parser *ps)
         number[n] = '\0';
         return strtod(number, NULL);
     }
-    if (read_cell_name(&ps->p, &row, &col)) {
+    if (read_reference(&ps->p, &row, &col, NULL, NULL)) {
         skip_spaces(ps);
         if (*ps->p == ':') {
             written_wrongly(ps, "a range such as A1:A5 only goes in SUM, AVG, MIN, MAX or COUNT");
@@ -557,6 +590,91 @@ int set_cell(Sheet *s, int row, int col, const char *text, char *message)
     return 1;
 }
 
+/* ---------- copying ---------- */
+
+/* Write the formula text again with every cell moved down by `down` rows
+ * and right by `across` columns, except the parts after a $. Returns 1
+ * if it worked, or 0 with the reason in message if a cell would move off
+ * the sheet or the formula would get too long. */
+int move_formula(const char *text, int down, int across, char *out, char *message)
+{
+    size_t n = 0;
+    const char *p = text;
+    while (*p != '\0') {
+        char piece[TEXT_SIZE];
+        const char *begin = p;
+        int row, col, fixed_row, fixed_col;
+        /* A cell starts a word: the "A" inside "MAX" is not a cell. */
+        int word_start = p == text || !isalnum((unsigned char)p[-1]);
+        if (word_start && read_reference(&p, &row, &col, &fixed_row, &fixed_col)
+            && !isalnum((unsigned char)*p)) {
+            int new_row = fixed_row ? row : row + down;
+            int new_col = fixed_col ? col : col + across;
+            if (new_row < 0 || new_row >= ROWS || new_col < 0 || new_col >= COLS) {
+                snprintf(message, MESSAGE_SIZE, "  The cell %.*s in %s would move off the sheet.",
+                         (int)(p - begin), begin, text);
+                return 0;
+            }
+            snprintf(piece, sizeof piece, "%s%c%s%d", fixed_col ? "$" : "", 'A' + new_col,
+                     fixed_row ? "$" : "", new_row + 1);
+        } else {
+            /* Not a cell: copy a whole word (such as SUM), or one character. */
+            p = begin;
+            size_t length = 1;
+            if (isalnum((unsigned char)*p)) {
+                length = strspn(p, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
+            }
+            memcpy(piece, p, length);
+            piece[length] = '\0';
+            p += length;
+        }
+        if (n + strlen(piece) >= TEXT_SIZE) {
+            snprintf(message, MESSAGE_SIZE, "  The copy of %s would be longer than %d characters.",
+                     text, TEXT_SIZE - 1);
+            return 0;
+        }
+        strcpy(out + n, piece);
+        n += strlen(piece);
+    }
+    out[n] = '\0';
+    return 1;
+}
+
+/* What a copy of the cell at (row, col) put at (to_row, to_col) holds.
+ * Returns 1 if it worked, or 0 with the reason in message. */
+int copied_text(const Sheet *s, int row, int col, int to_row, int to_col, char *out,
+                char *message)
+{
+    const Cell *c = &s->cell[row][col];
+    if (c->kind != FORMULA) {
+        strcpy(out, c->text);   /* numbers and labels stay as they are */
+        return 1;
+    }
+    return move_formula(c->text, to_row - row, to_col - col, out, message);
+}
+
+/* Copy one cell into every cell of a block. Nothing changes unless every
+ * copy works. Returns how many cells were changed, or -1. */
+int copy_cell(Sheet *s, int row, int col, int r1, int c1, int r2, int c2, char *message)
+{
+    char text[TEXT_SIZE];
+    int top = r1 < r2 ? r1 : r2, bottom = r1 < r2 ? r2 : r1;
+    int left = c1 < c2 ? c1 : c2, right = c1 < c2 ? c2 : c1;
+    for (int pass = 1; pass <= 2; pass++) {   /* first check them all, then copy */
+        for (int r = top; r <= bottom; r++) {
+            for (int c = left; c <= right; c++) {
+                if (!copied_text(s, row, col, r, c, text, message)) {
+                    return -1;
+                }
+                if (pass == 2 && !set_cell(s, r, c, text, message)) {
+                    return -1;
+                }
+            }
+        }
+    }
+    return (bottom - top + 1) * (right - left + 1);
+}
+
 /* ---------- showing the sheet ---------- */
 
 /* Remove zeros at the end of a decimal: "2.50" -> "2.5", "8.00" -> "8". */
@@ -691,6 +809,8 @@ void print_help(void)
     printf("                such as =MAX(B1:B8, 100) or =AVG(B1, B3, C1:C4)\n");
     printf("  B1            show what is in a cell\n");
     printf("  clear B1      empty a cell\n");
+    printf("  copy C1 C2:C9 copy C1 into C2 to C9, with the cells in its formula\n");
+    printf("                moved along (a $ keeps a column or row fixed: $B$1)\n");
     printf("  show          print the sheet again\n");
     printf("  help or ?     this list\n");
     printf("  quit or q     stop\n");
@@ -727,6 +847,47 @@ char *trim(char *s)
     return s;
 }
 
+/* Read "B3" or a block such as "B3:H3" (the whole word). */
+int parse_block(const char *word, int *r1, int *c1, int *r2, int *c2)
+{
+    const char *p = word;
+    if (!read_cell_name(&p, r1, c1)) {
+        return 0;
+    }
+    if (*p == '\0') {
+        *r2 = *r1;
+        *c2 = *c1;
+        return 1;
+    }
+    if (*p != ':') {
+        return 0;
+    }
+    p++;
+    return read_cell_name(&p, r2, c2) && *p == '\0';
+}
+
+void do_copy(Sheet *s, const char *rest)
+{
+    char from[LINE_SIZE], to[LINE_SIZE], extra[2];
+    int row, col, r1, c1, r2, c2;
+    char message[MESSAGE_SIZE];
+    if (sscanf(rest, "%199s %199s %1s", from, to, extra) != 2) {
+        printf("  Copy needs a cell and where it goes, such as: copy C1 C2:C9\n");
+    } else if (!parse_cell_name(from, &row, &col)) {
+        printf("  \"%s\" is not a cell. Copy one cell, such as: copy C1 C2:C9\n", from);
+    } else if (!parse_block(to, &r1, &c1, &r2, &c2)) {
+        printf("  \"%s\" is not a cell or a block of cells such as C2:C9.\n", to);
+    } else {
+        int changed = copy_cell(s, row, col, r1, c1, r2, c2, message);
+        if (changed < 0) {
+            printf("%s Nothing was copied.\n", message);
+        } else {
+            print_sheet(s);
+            printf("  Copied %s to %d cell%s.\n", from, changed, changed == 1 ? "" : "s");
+        }
+    }
+}
+
 /* Do one typed line. Returns 0 when it is time to stop. */
 int do_command(Sheet *s, char *line)
 {
@@ -754,6 +915,8 @@ int do_command(Sheet *s, char *line)
         print_help();
     } else if (strcmp(word, "show") == 0) {
         print_sheet(s);
+    } else if (strcmp(word, "copy") == 0) {
+        do_copy(s, rest);
     } else if (strcmp(word, "clear") == 0) {
         if (rest[0] == '\0') {
             printf("  Which cell? For example: clear B3\n");
