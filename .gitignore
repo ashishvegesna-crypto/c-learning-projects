@@ -21,6 +21,7 @@ adventure/test_adventure
 adventure/test_adventure_out.txt
 adventure/test_adventure_save.txt
 spreadsheet/spreadsheet
+spreadsheet/spreadsheet.txt
 spreadsheet/test_spreadsheet
 practice/*
 !practice/*.c

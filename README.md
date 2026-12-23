@@ -308,6 +308,8 @@ A small spreadsheet in the terminal, in [`spreadsheet/spreadsheet.c`](spreadshee
 - A formula that cannot be worked out shows an error in its cell: `#DIV/0` for a division by zero, `#VALUE` when it uses a label, `#CYCLE` when it needs its own answer (such as `A1 =B1` and `B1 =A1`) and `#NUM` when the answer is too big. A formula that uses one of these cells shows the same error.
 - The sheet is printed after every change, down to the last row in use (at least 5 rows). Numbers stand on the right of their column with up to 2 decimals (`2.50` is shown as `2.5`), a big number is shown as `1.23e+08` so it fits in 8 characters, and a long label is cut to 8 characters.
 - `copy D2 D3:D9` copies a cell into a block, as filling down does in Excel. The cells in a copied formula move along with it: `D2 =B2*C2` copied one row down becomes `=B3*C3`. A `$` keeps a column or a row fixed, so `E2 =D2*$H$1` copied down becomes `=D3*$H$1` and every row uses the tax rate in `H1`. A copy that would move a cell off the sheet (or make a formula longer than 60 characters) is refused and nothing is changed.
+- `save` keeps the sheet in `spreadsheet.txt` and `load` brings it back; both take another file name too (`save budget.txt`). Name a file when the program starts to begin with it (`./spreadsheet example_budget.txt`); if it does not exist yet, the sheet starts empty and `save` makes it. Without a name, `save` and `load` use the last file loaded or saved.
+- On `quit` with changes that are not saved, it asks whether to save them first (Enter means no).
 - Type a cell's name alone (`B1`) to see everything in it (for a formula, the formula and its answer, or what its error means), `clear B1` to empty it and `show` to print the sheet again.
 - `help` (or `?`) lists the commands and `quit` (or `q`) stops. Capitals do not matter, and a cell outside the sheet (such as `I1` or `A21`) is named in the answer.
 
@@ -319,13 +321,28 @@ gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
 ./spreadsheet   # Windows PowerShell: .\spreadsheet.exe
 ```
 
-What it uses: a 2D array of structs (`sheet->cell[row][col]`) where each cell keeps exactly what was typed and an `enum` says whether it is empty, a number or a label, turning `B7` into `col = 'B' - 'A'` and `row = 7 - 1` (and back with `'A' + col`), `strspn` and `strtod` with `isfinite` to tell a number from text, `printf` widths (`%*s` on the right, `%-*.*s` on the left and cut) to line up the columns, and a recursive descent parser for the formulas (see below).
+What it uses: `argc` / `argv` for the file to start with, a 2D array of structs (`sheet->cell[row][col]`) where each cell keeps exactly what was typed and an `enum` says whether it is empty, a number or a label, turning `B7` into `col = 'B' - 'A'` and `row = 7 - 1` (and back with `'A' + col`), `strspn` and `strtod` with `isfinite` to tell a number from text, `printf` widths (`%*s` on the right, `%-*.*s` on the left and cut) to line up the columns, a recursive descent parser for the formulas (see below), and `fprintf` / `fgets` to save and load the sheet.
 
 ### How a formula is worked out
 
 The parser has one function for each level of the grammar. `expression()` reads terms joined by `+` and `-`, `term()` reads factors joined by `*` and `/`, and `factor()` reads a number, a cell, a function with its `( )`, a minus sign followed by another factor, or a whole expression in `( )` by calling `expression()` again. Because `*` and `/` are read one level lower down, `=2+3*4` gives 14 and `=(2+3)*4` gives 20. A name of two letters or more is a function and a letter with digits is a cell. Each thing given to a function is first tried as a range (a cell, `:` and a cell), and if it is not one, the parser goes back and reads it as an expression, so `SUM(B1:B3, B4*2)` and even `SUM(SUM(A1:A3), 5)` work. A `Totals` struct collects the sum, the count, the smallest and the largest number, and the function picks what it needs from it. The same parser checks a new formula without the sheet (every cell counts as 0) to find mistakes before the formula is kept.
 
 When a formula uses a cell with another formula in it, that formula is worked out first, so the functions call each other through `cell_value()`. Each formula is marked `NOT_DONE`, `WORKING` or `DONE`. Coming back to a formula that is still `WORKING` means the cells go round in a circle, and that is a `#CYCLE` instead of a crash. A formula that is `DONE` is not worked out again, so even a long chain of formulas takes only one pass.
+
+### The sheet file
+
+The file is made in the folder you run the program from. It has one line for each cell that is not empty, written just as it would be typed, so a file can also be written by hand:
+
+```
+# Spreadsheet: one cell on each line, as it would be typed
+A2 Hostel
+B2 6000
+C2 6000
+D2 =B2-C2
+B9 =SUM(B2:B7)
+```
+
+Lines starting with `#` and empty lines are skipped, spaces round a line do not matter, and Windows line ends are fine. Loading types every line into a spare sheet first. If a line does not start with a cell, is too long, or holds something the sheet would refuse (such as a wrongly written formula, shown with its `^`), the program says which line it is and the sheet stays as it was. Try [`example_budget.txt`](spreadsheet/example_budget.txt), a month of college money with what is left of each budget, each item's share of the spending in percent (`=C2/$C$9*100`), the totals and the averages: `./spreadsheet example_budget.txt` (start the program from inside the `spreadsheet` folder).
 
 ### How copying moves the cells
 

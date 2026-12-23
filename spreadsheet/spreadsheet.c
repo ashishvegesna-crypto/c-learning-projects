@@ -13,6 +13,7 @@
  *     B1               show what is in B1
  *     clear B1         empty a cell
  *     copy C1 C2:C9    copy a cell, with its formula's cells moved along
+ *     save, load       keep the sheet in spreadsheet.txt (or another file)
  *
  * The sheet is printed again after every change, with every formula
  * worked out again.
@@ -40,9 +41,15 @@
  * formula moves by the same number of rows and columns. A $ keeps the
  * part after it fixed, so =A1*$B$1 copied down gives =A2*$B$1.
  *
+ * The saved file has one line for each cell that is not empty, written
+ * just as it would be typed ("B4 =SUM(B1:B3)"), so loading a file is the
+ * same as typing its lines. They are typed into a spare sheet first,
+ * which is copied over the real one only if every line was right.
+ *
  * Build and run (from this folder):
  *     gcc -std=c17 -Wall -Wextra spreadsheet.c -o spreadsheet
  *     ./spreadsheet             (Windows PowerShell: .\spreadsheet.exe)
+ *     ./spreadsheet example_budget.txt      (start with a saved sheet)
  */
 
 #include <stdio.h>
@@ -57,6 +64,8 @@
 #define TEXT_SIZE 61     /* up to 60 characters typed into one cell */
 #define LINE_SIZE 200
 #define MESSAGE_SIZE 300
+#define NAME_SIZE 100    /* for a file name */
+#define SAVE_FILE "spreadsheet.txt"
 
 typedef enum { EMPTY, NUMBER, LABEL, FORMULA } Kind;
 
@@ -81,7 +90,11 @@ typedef struct {
 
 typedef struct {
     Cell cell[ROWS][COLS];
+    int changed;                 /* 1 if changed since it was saved or loaded */
+    char file_name[NAME_SIZE];   /* where save and load go without a name */
 } Sheet;
+
+char *trim(char *s);
 
 /* ---------- cell names ---------- */
 
@@ -586,6 +599,7 @@ int set_cell(Sheet *s, int row, int col, const char *text, char *message)
     }
     c->error = NO_ERROR;
     strcpy(c->text, text);
+    s->changed = 1;
     recalculate(s);
     return 1;
 }
@@ -673,6 +687,97 @@ int copy_cell(Sheet *s, int row, int col, int r1, int c1, int r2, int c2, char *
         }
     }
     return (bottom - top + 1) * (right - left + 1);
+}
+
+/* ---------- saving and loading ---------- */
+
+/* Save every cell that is not empty, one on each line. Returns how many
+ * cells were saved, or -1 with the reason in message. */
+int save_sheet(Sheet *s, const char *file_name, char *message)
+{
+    FILE *f = fopen(file_name, "w");
+    if (f == NULL) {
+        snprintf(message, MESSAGE_SIZE, "  Could not write %s.", file_name);
+        return -1;
+    }
+    int saved = 0;
+    fprintf(f, "# Spreadsheet: one cell on each line, as it would be typed\n");
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            if (s->cell[r][c].kind != EMPTY) {
+                char name[8];
+                cell_name(r, c, name);
+                fprintf(f, "%s %s\n", name, s->cell[r][c].text);
+                saved++;
+            }
+        }
+    }
+    int failed = ferror(f);
+    if (fclose(f) != 0 || failed) {
+        snprintf(message, MESSAGE_SIZE, "  Something went wrong while writing %s.", file_name);
+        return -1;
+    }
+    s->changed = 0;
+    return saved;
+}
+
+/* Load a saved sheet. Lines starting with # and empty lines are skipped.
+ * Returns 1 if it worked, -1 if the file cannot be opened, or 0 if a
+ * line is wrong (with the reason in message). The sheet changes only
+ * when it worked. */
+int load_sheet(Sheet *s, const char *file_name, char *message)
+{
+    static Sheet spare;   /* static: a Sheet is too big to copy around freely */
+    memset(&spare, 0, sizeof spare);
+    FILE *f = fopen(file_name, "r");
+    if (f == NULL) {
+        snprintf(message, MESSAGE_SIZE, "  Could not open %s.", file_name);
+        return -1;
+    }
+    char line[LINE_SIZE];
+    int number = 0;
+    while (fgets(line, sizeof line, f) != NULL) {
+        number++;
+        if (strchr(line, '\n') == NULL && !feof(f)) {
+            snprintf(message, MESSAGE_SIZE, "  Line %d of %s is too long.", number, file_name);
+            fclose(f);
+            return 0;
+        }
+        line[strcspn(line, "\r\n")] = '\0';
+        char *text = trim(line);
+        if (text[0] == '\0' || text[0] == '#') {
+            continue;
+        }
+        char word[LINE_SIZE], why[MESSAGE_SIZE];
+        size_t n = strcspn(text, " \t");
+        memcpy(word, text, n);
+        word[n] = '\0';
+        int row, col;
+        if (!parse_cell_name(word, &row, &col)) {
+            snprintf(message, MESSAGE_SIZE, "  Line %d of %s does not start with a cell: %.60s",
+                     number, file_name, text);
+            fclose(f);
+            return 0;
+        }
+        if (!set_cell(&spare, row, col, trim(text + n), why)) {
+            snprintf(message, MESSAGE_SIZE, "  Line %d of %.60s is wrong:\n%.200s", number, file_name,
+                     why);
+            fclose(f);
+            return 0;
+        }
+    }
+    fclose(f);
+    memcpy(s->cell, spare.cell, sizeof s->cell);
+    s->changed = 0;
+    return 1;
+}
+
+/* Keep a file name for the next save and load without a name. */
+void remember_file_name(Sheet *s, const char *file_name)
+{
+    if (file_name != s->file_name) {   /* copying a string onto itself is not allowed */
+        snprintf(s->file_name, sizeof s->file_name, "%s", file_name);
+    }
 }
 
 /* ---------- showing the sheet ---------- */
@@ -812,6 +917,8 @@ void print_help(void)
     printf("  copy C1 C2:C9 copy C1 into C2 to C9, with the cells in its formula\n");
     printf("                moved along (a $ keeps a column or row fixed: $B$1)\n");
     printf("  show          print the sheet again\n");
+    printf("  save          save the sheet in %s (or: save budget.txt)\n", SAVE_FILE);
+    printf("  load          load it again (or: load budget.txt)\n");
     printf("  help or ?     this list\n");
     printf("  quit or q     stop\n");
     printf("Columns go from A to H and rows from 1 to %d. Capitals do not matter.\n", ROWS);
@@ -888,6 +995,40 @@ void do_copy(Sheet *s, const char *rest)
     }
 }
 
+void do_save(Sheet *s, const char *rest)
+{
+    char message[MESSAGE_SIZE];
+    const char *name = rest[0] != '\0' ? rest : s->file_name;
+    if (strlen(name) >= NAME_SIZE) {
+        printf("  That file name is too long.\n");
+        return;
+    }
+    int saved = save_sheet(s, name, message);
+    if (saved < 0) {
+        printf("%s\n", message);
+    } else {
+        remember_file_name(s, name);
+        printf("  Saved %d cell%s in %s.\n", saved, saved == 1 ? "" : "s", name);
+    }
+}
+
+void do_load(Sheet *s, const char *rest)
+{
+    char message[MESSAGE_SIZE];
+    const char *name = rest[0] != '\0' ? rest : s->file_name;
+    if (strlen(name) >= NAME_SIZE) {
+        printf("  That file name is too long.\n");
+        return;
+    }
+    if (load_sheet(s, name, message) == 1) {
+        remember_file_name(s, name);
+        print_sheet(s);
+        printf("  Loaded %s.\n", name);
+    } else {
+        printf("%s\n  The sheet is as it was.\n", message);
+    }
+}
+
 /* Do one typed line. Returns 0 when it is time to stop. */
 int do_command(Sheet *s, char *line)
 {
@@ -917,6 +1058,10 @@ int do_command(Sheet *s, char *line)
         print_sheet(s);
     } else if (strcmp(word, "copy") == 0) {
         do_copy(s, rest);
+    } else if (strcmp(word, "save") == 0) {
+        do_save(s, rest);
+    } else if (strcmp(word, "load") == 0) {
+        do_load(s, rest);
     } else if (strcmp(word, "clear") == 0) {
         if (rest[0] == '\0') {
             printf("  Which cell? For example: clear B3\n");
@@ -943,17 +1088,40 @@ int do_command(Sheet *s, char *line)
     return 1;
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
     static Sheet sheet;   /* static: starts with every cell EMPTY */
-    char line[LINE_SIZE];
+    char line[LINE_SIZE], message[MESSAGE_SIZE];
+    remember_file_name(&sheet, SAVE_FILE);
 
     printf("Spreadsheet: %d columns (A to %c) and %d rows.\n", COLS, 'A' + COLS - 1, ROWS);
     printf("Type a cell and what goes in it, such as \"A1 Rent\" or \"B1 8500\". Type help for more.\n");
+    if (argc > 2) {
+        printf("  Only one file can be loaded: %s is used.\n", argv[1]);
+    }
+    if (argc > 1 && strlen(argv[1]) >= NAME_SIZE) {
+        printf("  That file name is too long, so the sheet starts empty.\n");
+    } else if (argc > 1) {
+        int loaded = load_sheet(&sheet, argv[1], message);
+        remember_file_name(&sheet, argv[1]);
+        if (loaded == 1) {
+            printf("  Loaded %s.\n", argv[1]);
+        } else if (loaded < 0) {
+            printf("  There is no %s yet, so the sheet starts empty. Save makes it.\n", argv[1]);
+        } else {
+            printf("%s\n  The sheet starts empty.\n", message);
+        }
+    }
     print_sheet(&sheet);
     while (1) {
         if (!read_line("\n> ", line, sizeof line) || !do_command(&sheet, line)) {
             break;
+        }
+    }
+    if (sheet.changed) {
+        printf("Save the changes in %s first? 1 for yes (Enter means no): ", sheet.file_name);
+        if (read_line("", line, sizeof line) && strcmp(trim(line), "1") == 0) {
+            do_save(&sheet, "");
         }
     }
     printf("Bye!\n");
