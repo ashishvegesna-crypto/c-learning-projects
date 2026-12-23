@@ -348,6 +348,18 @@ Lines starting with `#` and empty lines are skipped, spaces round a line do not 
 
 `move_formula()` walks through the formula's text and copies it character by character. Where a cell starts (`$` or a letter that is not inside a word such as `MAX`), it reads the cell, adds the number of rows and columns between the old place and the new one, except for a part after a `$`, and writes the new name instead. A copy into a block is done in two passes: the first only checks that every copy works, and the second puts them in, so a refused copy never leaves the sheet half changed.
 
+### Testing
+
+[`test_spreadsheet.c`](spreadsheet/test_spreadsheet.c) checks cell names (`h20`, and 11 kinds of names that are not cells, and `$` in a formula), telling numbers from labels (`inf`, `0x1A` and `1e999`), how numbers are shown in 8 characters, formulas (the order of `+` and `*`, minus signs, spaces, cells further down and working everything out again after a change), the 4 errors and how they spread and go away (including a circle of 3 cells), 20 formulas that are written wrongly and where the `^` points, the 5 functions (ranges written either way, blocks, labels that are skipped, a function inside a function and functions of no numbers), copying (moving cells, `$`, function names, cells that would leave the sheet, a copy that gets too long and a copy that is refused as a whole), and saving and loading (the same sheet comes back, Windows line ends and comments, 8 kinds of bad files that are refused while the sheet stays as it was, a missing file, and that `example_budget.txt` loads with the right totals). Like the other tests, it `#include`s `spreadsheet.c`, and it uses its own file `test_spreadsheet.txt`.
+
+```
+cd spreadsheet
+gcc -std=c17 -Wall -Wextra test_spreadsheet.c -o test_spreadsheet
+./test_spreadsheet   # Windows PowerShell: .\test_spreadsheet.exe
+```
+
+It ends with `122 checks, 0 failed.` when all is well.
+
 ## Practice
 
 Small daily C programs, one idea at a time, in [`practice`](practice/). Each one is a single file with no extra libraries. Build and run any of them like this (the program name is the file name without `.c`):
