@@ -8,6 +8,8 @@
  *     B1 8500          a number
  *     A2 '2026         a label that looks like a number (the ' is not shown)
  *     C1 =B1*12        a formula, worked out from other cells
+ *     B9 =SUM(B1:B8)   the total of a range of cells (also AVG, MIN,
+ *                      MAX and COUNT)
  *     B1               show what is in B1
  *     clear B1         empty a cell
  *
@@ -23,8 +25,9 @@
  *
  * A formula is read by a recursive descent parser: expression() reads
  * terms joined by + and -, term() reads factors joined by * and /, and
- * factor() reads a number, a cell, a minus sign or a whole expression in
- * ( ). Because * is read lower down, =2+3*4 gives 14, as in maths.
+ * factor() reads a number, a cell, a function such as SUM(...), a minus
+ * sign or a whole expression in ( ). Because * is read lower down,
+ * =2+3*4 gives 14, as in maths.
  *
  * When a formula uses a cell that holds another formula, that one is
  * worked out first (cell_value calls the parser, which calls cell_value
@@ -132,6 +135,16 @@ typedef struct {
     Error error;           /* the first error met while working it out */
 } Parser;
 
+typedef enum { F_SUM, F_AVG, F_MIN, F_MAX, F_COUNT, FUNCTIONS } Function;
+
+static const char *FUNCTION_NAME[FUNCTIONS] = {"SUM", "AVG", "MIN", "MAX", "COUNT"};
+
+/* What a function collects from all the numbers it is given. */
+typedef struct {
+    double sum, min, max;
+    int count;
+} Totals;
+
 double cell_value(Sheet *s, int row, int col, Error *error);
 double expression(Parser *ps);
 
@@ -159,12 +172,142 @@ void answer_error(Parser *ps, Error e)
     }
 }
 
-/* A number such as 12 or 0.5, a cell, -factor, +factor or (expression). */
+void add_number(Totals *t, double v)
+{
+    if (t->count == 0 || v < t->min) {
+        t->min = v;
+    }
+    if (t->count == 0 || v > t->max) {
+        t->max = v;
+    }
+    t->sum += v;
+    t->count++;
+}
+
+/* Add every number in the block of cells from one corner to the other.
+ * Empty cells and labels are skipped, as in Excel. */
+void add_range(Parser *ps, Totals *t, int r1, int c1, int r2, int c2)
+{
+    if (ps->sheet == NULL) {
+        return;   /* only checking how it is written */
+    }
+    int top = r1 < r2 ? r1 : r2, bottom = r1 < r2 ? r2 : r1;
+    int left = c1 < c2 ? c1 : c2, right = c1 < c2 ? c2 : c1;
+    for (int r = top; r <= bottom; r++) {
+        for (int c = left; c <= right; c++) {
+            Kind kind = ps->sheet->cell[r][c].kind;
+            if (kind == NUMBER || kind == FORMULA) {
+                Error e = NO_ERROR;
+                double v = cell_value(ps->sheet, r, c, &e);
+                if (e != NO_ERROR) {
+                    answer_error(ps, e);
+                }
+                add_number(t, v);
+            }
+        }
+    }
+}
+
+/* One thing given to a function: a range such as A1:B5, or any
+ * expression (which may be a single cell). */
+void argument(Parser *ps, Totals *t)
+{
+    skip_spaces(ps);
+    const char *begin = ps->p;
+    int r1, c1, r2, c2;
+    if (read_cell_name(&ps->p, &r1, &c1)) {
+        skip_spaces(ps);
+        if (*ps->p == ':') {
+            ps->p++;
+            skip_spaces(ps);
+            if (!read_cell_name(&ps->p, &r2, &c2)) {
+                written_wrongly(ps, "expected the cell at the other end of the range");
+                return;
+            }
+            add_range(ps, t, r1, c1, r2, c2);
+            return;
+        }
+    }
+    ps->p = begin;   /* not a range: read it again as an expression */
+    add_number(t, expression(ps));
+}
+
+/* The ( ... ) after a function's name, with things split by commas. */
+double function_call(Parser *ps, Function f)
+{
+    Totals t = {0, 0, 0, 0};
+    skip_spaces(ps);
+    if (*ps->p != '(') {
+        written_wrongly(ps, "expected ( after the name");
+        return 0;
+    }
+    ps->p++;
+    while (1) {
+        argument(ps, &t);
+        if (ps->wrong != NULL) {
+            return 0;
+        }
+        skip_spaces(ps);
+        if (*ps->p == ')') {
+            ps->p++;
+            break;
+        }
+        if (*ps->p != ',') {
+            written_wrongly(ps, "expected , or )");
+            return 0;
+        }
+        ps->p++;
+    }
+    switch (f) {
+    case F_SUM:
+        return t.sum;
+    case F_AVG:
+        if (t.count == 0) {
+            answer_error(ps, ERR_DIV0);   /* the average of no numbers */
+            return 0;
+        }
+        return t.sum / t.count;
+    case F_MIN:
+        return t.count > 0 ? t.min : 0;
+    case F_MAX:
+        return t.count > 0 ? t.max : 0;
+    default:
+        return t.count;
+    }
+}
+
+/* A number such as 12 or 0.5, a cell, a function, -factor, +factor or
+ * (expression). */
 double factor(Parser *ps)
 {
     skip_spaces(ps);
     char ch = *ps->p;
     int row, col;
+
+    /* Two letters or more in a row: the name of a function. */
+    if (isalpha((unsigned char)ch) && isalpha((unsigned char)ps->p[1])) {
+        const char *begin = ps->p;
+        char name[10];
+        int n = 0;
+        while (isalpha((unsigned char)*ps->p)) {
+            if (n < (int)sizeof name - 1) {
+                name[n++] = (char)toupper((unsigned char)*ps->p);
+            }
+            ps->p++;
+        }
+        name[n] = '\0';
+        if (strcmp(name, "AVERAGE") == 0) {
+            strcpy(name, "AVG");
+        }
+        for (int f = 0; f < FUNCTIONS; f++) {
+            if (strcmp(name, FUNCTION_NAME[f]) == 0) {
+                return function_call(ps, (Function)f);
+            }
+        }
+        ps->p = begin;
+        written_wrongly(ps, "no such function: use SUM, AVG, MIN, MAX or COUNT");
+        return 0;
+    }
 
     if (ch == '-' || ch == '+') {
         ps->p++;
@@ -209,6 +352,11 @@ double factor(Parser *ps)
         return strtod(number, NULL);
     }
     if (read_cell_name(&ps->p, &row, &col)) {
+        skip_spaces(ps);
+        if (*ps->p == ':') {
+            written_wrongly(ps, "a range such as A1:A5 only goes in SUM, AVG, MIN, MAX or COUNT");
+            return 0;
+        }
         if (ps->sheet == NULL) {
             return 0;   /* only checking: the value does not matter */
         }
@@ -539,6 +687,8 @@ void print_help(void)
     printf("  A1 Rent       put a label (text) in a cell\n");
     printf("  A2 '2026      a label that looks like a number\n");
     printf("  C1 =B1*12     a formula with numbers, cells, + - * / and ( )\n");
+    printf("  B9 =SUM(B1:B8)  the total of a range; also AVG, MIN, MAX and COUNT,\n");
+    printf("                such as =MAX(B1:B8, 100) or =AVG(B1, B3, C1:C4)\n");
     printf("  B1            show what is in a cell\n");
     printf("  clear B1      empty a cell\n");
     printf("  show          print the sheet again\n");
