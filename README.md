@@ -418,6 +418,7 @@ gcc -std=c17 -Wall -Wextra day05_stack.c -o day05_stack
 
 - `day03_bill_split.c`: split a bill with a tip between friends, asking again on bad input
 - `day03_cash_notes.c`: break an amount in rupees into the fewest notes and coins using an array
+- `day13_number_words.c`: an amount such as `1234567.50` written in words for a cheque, both the Indian way (`12,34,567.50`, twelve lakh thirty-four thousand five hundred sixty-seven rupees and fifty paise) and the international way (`1,234,567.50`, one million two hundred ...), up to 15 digits; one recursive function writes `n / scale` in words, the scale's name and then `n % scale`, given a table of scales (`crore`, `lakh`, `thousand` or `trillion` ... `thousand`), so above 99 crore the counting starts again in front of `crore`; typed words such as `three crore five lakh twenty` are turned back into a number with a small stack (each scale word adds up the parts smaller than it and multiplies them), which also checks every number from 0 to 200000 both ways
 - `day03_electricity_bill.c`: electricity bill with slab rates (the rates are only examples, not real ones)
 - `day03_discount.c`: final price after a discount and then tax
 - `day03_fuel_cost.c`: cost of a trip from distance, mileage and fuel price, with a round trip option
